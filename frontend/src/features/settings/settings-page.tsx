@@ -15,6 +15,7 @@ import {
   Input,
   Select,
   Skeleton,
+  TimePicker,
 } from '../../components/ui';
 import { apiRequest } from '../../lib/api-client';
 import { useAuthStore } from '../../stores/auth.store';
@@ -170,22 +171,20 @@ export function SettingsPage() {
             </CardHeader>
             <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <FormField id="pref-wake" label={t('settings.wakeUpTime')}>
-                <Input
+                <TimePicker
                   id="pref-wake"
-                  type="time"
-                  className="tabular-nums"
+                  minuteStep={15}
                   value={form.wakeUpTime ?? '07:00'}
-                  onChange={(e) => setForm({ ...form, wakeUpTime: e.target.value })}
+                  onChange={(val) => setForm({ ...form, wakeUpTime: val })}
                 />
               </FormField>
 
               <FormField id="pref-bed" label={t('settings.bedtime')}>
-                <Input
+                <TimePicker
                   id="pref-bed"
-                  type="time"
-                  className="tabular-nums"
+                  minuteStep={15}
                   value={form.bedtime ?? '23:00'}
-                  onChange={(e) => setForm({ ...form, bedtime: e.target.value })}
+                  onChange={(val) => setForm({ ...form, bedtime: val })}
                 />
               </FormField>
 

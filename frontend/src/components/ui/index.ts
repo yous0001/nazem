@@ -13,3 +13,4 @@ export { Input, type InputProps } from './input';
 export { Label } from './label';
 export { Select, type SelectProps } from './select';
 export { Skeleton, type SkeletonProps } from './skeleton';
+export { TimePicker, type TimePickerProps } from './time-picker';

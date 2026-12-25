@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
   Input,
+  TimePicker,
 } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import type { TaskPriority, TaskResponse, TimeBlockKind } from '../../types/generated/api.types';
@@ -137,11 +138,11 @@ export function TimelineSidePanel({
                     <span className="text-[11px] font-medium text-[var(--muted)]">
                       {t('timeline.startTime')}
                     </span>
-                    <Input
-                      type="time"
-                      className="h-9 tabular-nums"
+                    <TimePicker
                       value={startTime}
-                      onChange={(e) => setStartTime(e.target.value)}
+                      minuteStep={15}
+                      ariaLabel={t('timeline.startTime')}
+                      onChange={setStartTime}
                     />
                   </div>
                   <div className="space-y-1">

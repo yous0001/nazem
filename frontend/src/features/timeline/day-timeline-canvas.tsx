@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { type PointerEvent as ReactPointerEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button, Card, Input } from '../../components/ui';
+import { Badge, Button, Card, TimePicker } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import type { TimeBlockResponse } from '../../types/generated/api.types';
 import {
@@ -246,21 +246,25 @@ export function DayTimelineCanvas({
               <Moon className="h-3.5 w-3.5 text-[var(--accent)]" />
               {t('timeline.sleepHours')}
             </span>
-            <Input
-              type="time"
-              aria-label={t('settings.wakeUpTime')}
-              value={draftWake}
-              onChange={(e) => setDraftWake(e.target.value)}
-              className="h-8 w-28 tabular-nums"
-            />
+            <div className="w-24">
+              <TimePicker
+                size="sm"
+                minuteStep={15}
+                ariaLabel={t('settings.wakeUpTime')}
+                value={draftWake}
+                onChange={setDraftWake}
+              />
+            </div>
             <span className="text-xs text-[var(--muted)]">–</span>
-            <Input
-              type="time"
-              aria-label={t('settings.bedtime')}
-              value={draftBed}
-              onChange={(e) => setDraftBed(e.target.value)}
-              className="h-8 w-28 tabular-nums"
-            />
+            <div className="w-24">
+              <TimePicker
+                size="sm"
+                minuteStep={15}
+                ariaLabel={t('settings.bedtime')}
+                value={draftBed}
+                onChange={setDraftBed}
+              />
+            </div>
             <Button
               size="sm"
               className="h-8"
