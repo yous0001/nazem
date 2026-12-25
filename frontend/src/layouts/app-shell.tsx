@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import {
   BarChart3,
   Calendar,
@@ -20,11 +19,9 @@ import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { BrandLogo, ThemeLangControls } from '../components/shared';
 import { Button } from '../components/ui';
-import { apiRequest } from '../lib/api-client';
 import { cn } from '../lib/cn';
 import { useAuthStore } from '../stores/auth.store';
 import { useUiStore } from '../stores/ui.store';
-import type { HealthResponse } from '../types/generated/api.types';
 
 const WORKSPACE_NAV = [
   { to: '/today', key: 'nav.today', Icon: CalendarDays },
@@ -44,18 +41,6 @@ export function AppShell() {
   const collapsed = useUiStore((state) => state.sidebarCollapsed);
   const toggleSidebar = useUiStore((state) => state.toggleSidebar);
   const [mobileOpen, setMobileOpen] = useState(false);
-
-  const healthQuery = useQuery({
-    queryKey: ['health'],
-    queryFn: () => apiRequest<HealthResponse>('/health'),
-    retry: false,
-  });
-
-  const statusDotClass = healthQuery.isLoading
-    ? 'bg-[var(--warning)]'
-    : healthQuery.isSuccess
-      ? 'bg-[var(--success)]'
-      : 'bg-[var(--danger)]';
 
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPERADMIN';
   const closeMobile = (): void => setMobileOpen(false);
@@ -97,26 +82,42 @@ export function AppShell() {
     </NavLink>
   );
 
-  const renderSidebarContent = (isCollapsed: boolean): ReactElement => (
+  const renderSidebarContent = (isCollapsed: boolean, isMobile = false): ReactElement => (
     <div className="flex h-full flex-col">
       <div
         className={cn(
           'mb-6 flex items-center',
-          isCollapsed ? 'justify-center' : 'justify-between px-1',
+          isCollapsed ? 'flex-col gap-3' : 'justify-between gap-2 px-1',
         )}
       >
         <Link to="/today" onClick={closeMobile} title={isCollapsed ? t('appName') : undefined}>
           <BrandLogo size="md" showTagline={!isCollapsed} iconOnly={isCollapsed} />
         </Link>
-        {!isCollapsed && (
+
+        {isMobile ? (
           <Button
             variant="ghost"
             size="icon"
             aria-label={t('nav.closeMenu')}
             onClick={closeMobile}
-            className="h-8 w-8 md:hidden"
+            className="h-8 w-8"
           >
             <X className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        ) : (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={isCollapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')}
+            title={isCollapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')}
+            onClick={toggleSidebar}
+            className="h-8 w-8 text-[var(--muted)] hover:text-[var(--text)]"
+          >
+            {isCollapsed ? (
+              <PanelLeftOpen className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+            )}
           </Button>
         )}
       </div>
@@ -189,31 +190,7 @@ export function AppShell() {
           </Link>
         )}
 
-        {!isCollapsed ? (
-          <>
-            <div className="flex items-center justify-between rounded-xl bg-[var(--surface-subtle)] px-3 py-2 text-[11px]">
-              <span className="flex items-center gap-2 text-[var(--muted)]">
-                <span className={cn('h-2 w-2 rounded-full', statusDotClass)} aria-hidden="true" />
-                <span>{t('health.label')}</span>
-              </span>
-              <span className="font-medium text-[var(--text-secondary)] tabular-nums">
-                {healthQuery.isLoading
-                  ? t('health.checking')
-                  : healthQuery.isSuccess
-                    ? `${healthQuery.data.status} · ${healthQuery.data.database}`
-                    : t('health.offline')}
-              </span>
-            </div>
-            <ThemeLangControls />
-          </>
-        ) : (
-          <div className="flex flex-col items-center gap-2">
-            <span
-              className={cn('h-2.5 w-2.5 rounded-full', statusDotClass)}
-              title={`${t('health.label')}: ${healthQuery.isSuccess ? healthQuery.data.database : t('health.offline')}`}
-            />
-          </div>
-        )}
+        {!isCollapsed && <ThemeLangControls />}
       </div>
     </div>
   );
@@ -248,7 +225,7 @@ export function AppShell() {
             className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
           />
           <aside className="relative z-50 h-full w-72 border-e border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-md)]">
-            {renderSidebarContent(false)}
+            {renderSidebarContent(false, true)}
           </aside>
         </div>
       )}
@@ -256,26 +233,11 @@ export function AppShell() {
       {/* Extendable desktop sidebar */}
       <aside
         className={cn(
-          'surface-glass relative sticky top-0 hidden h-screen shrink-0 border-e border-[var(--border)] transition-[width,padding] duration-200 ease-out md:block',
+          'surface-glass sticky top-0 hidden h-screen shrink-0 border-e border-[var(--border)] transition-[width,padding] duration-200 ease-out md:block',
           collapsed ? 'w-[72px] px-2.5 py-4' : 'w-64 p-4',
         )}
       >
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={collapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')}
-          title={collapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')}
-          onClick={toggleSidebar}
-          className="absolute -end-3.5 top-7 z-20 h-7 w-7 rounded-full shadow-[var(--shadow-sm)]"
-        >
-          {collapsed ? (
-            <PanelLeftOpen className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
-          ) : (
-            <PanelLeftClose className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
-          )}
-        </Button>
-
-        {renderSidebarContent(collapsed)}
+        {renderSidebarContent(collapsed, false)}
       </aside>
 
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
