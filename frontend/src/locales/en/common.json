@@ -177,6 +177,14 @@
     "saveFailed": "Could not update profile. Please try again.",
     "signInPrompt": "Sign in to view and manage your profile."
   },
+  "pwa": {
+    "installTitle": "Install Nazem",
+    "installDesc": "Add to your home screen for quick offline access.",
+    "install": "Install",
+    "dismiss": "Dismiss",
+    "updateReady": "A new version of Nazem is ready.",
+    "updateNow": "Update"
+  },
   "phaseNotice": "This view is scheduled for its upcoming phase. Manage your tasks in the meantime.",
   "goToTasks": "Go to Tasks",
   "languageToggle": "العربية",

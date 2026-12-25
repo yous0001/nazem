@@ -6,9 +6,11 @@ import { SettingsPage } from '../../features/settings/settings-page';
 import { TasksPage } from '../../features/tasks/tasks-page';
 import { TimelinePage } from '../../features/timeline/timeline-page';
 import { AppShell } from '../../layouts/app-shell';
+import { useRouteSeo } from '../../lib/seo';
 import { PlaceholderPage } from '../../pages/placeholder-page';
 
 export function AppRouter() {
+  useRouteSeo();
   return (
     <Routes>
       <Route path="/login" element={<AuthPage mode="login" />} />
