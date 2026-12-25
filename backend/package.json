@@ -2,6 +2,7 @@
   "name": "nazem-backend",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@12.8.1",
   "description": "Nazem (نظم) — Serverless-compatible NestJS REST API",
   "scripts": {
     "build": "prisma generate && nest build",

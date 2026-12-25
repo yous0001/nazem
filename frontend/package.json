@@ -2,6 +2,7 @@
   "name": "nazem-frontend",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@12.8.1",
   "type": "module",
   "description": "Nazem (نظم) — React + Vite PWA frontend",
   "scripts": {
