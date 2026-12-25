@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CalendarArrowUp, Check, Clock, Lock, Trash2 } from 'lucide-react';
+import { AlertTriangle, CalendarArrowUp, Check, Clock, Lock, Plus, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -50,6 +50,7 @@ export function TimelinePage() {
 
   const [selectedStart, setSelectedStart] = useState<string | null>(null);
   const [conflictMsg, setConflictMsg] = useState<string | null>(null);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
 
   const prefsQuery = useQuery({
     queryKey: ['preferences'],
@@ -111,6 +112,7 @@ export function TimelinePage() {
       }),
     onSuccess: () => {
       setSelectedStart(null);
+      setMobileSheetOpen(false);
       invalidate();
     },
   });
@@ -171,6 +173,7 @@ export function TimelinePage() {
     onSuccess: () => {
       setSelectedStart(null);
       setConflictMsg(null);
+      setMobileSheetOpen(false);
       invalidate();
     },
     onError: (err: unknown) => {
@@ -440,9 +443,9 @@ export function TimelinePage() {
         </div>
       )}
 
-      {/* Split View: Full Always-Drawn Day Timeline + Always-Open Side Composer Panel */}
+      {/* Split View: Full Always-Drawn Day Timeline + Desktop Side Composer Panel */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="order-2 min-w-0 lg:order-1 lg:col-span-7 xl:col-span-8">
+        <div className="min-w-0 lg:col-span-7 xl:col-span-8">
           {blocksQuery.isLoading ? (
             <div className="space-y-3">
               <Skeleton className="h-24 w-full rounded-2xl" />
@@ -461,7 +464,12 @@ export function TimelinePage() {
               locale={locale}
               blocks={timedBlocks}
               selectedStart={suggestedStart}
-              onSelectSlot={(hhmm) => setSelectedStart(hhmm)}
+              onSelectSlot={(hhmm) => {
+                setSelectedStart(hhmm);
+                if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+                  setMobileSheetOpen(true);
+                }
+              }}
               onSaveSleepWindow={(nextWake, nextBed) =>
                 saveSleepMutation.mutate({ wakeUpTime: nextWake, bedtime: nextBed })
               }
@@ -476,7 +484,7 @@ export function TimelinePage() {
           )}
         </div>
 
-        <aside className="order-1 min-w-0 lg:order-2 lg:col-span-5 xl:col-span-4">
+        <aside className="hidden min-w-0 lg:col-span-5 lg:block xl:col-span-4">
           <TimelineSidePanel
             suggestedStart={suggestedStart}
             defaultDuration={defaultDuration}
@@ -487,6 +495,54 @@ export function TimelinePage() {
           />
         </aside>
       </div>
+
+      {/* Mobile Floating Action Button (FAB) */}
+      <button
+        type="button"
+        aria-label={t('timeline.scheduleTask')}
+        onClick={() => setMobileSheetOpen(true)}
+        className="btn-accent-gradient fixed bottom-5 end-5 z-30 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full text-white shadow-[0_12px_32px_rgba(124,58,237,0.5)] transition-transform active:scale-95 lg:hidden"
+      >
+        <Plus className="h-6 w-6" aria-hidden="true" />
+      </button>
+
+      {/* Mobile Bottom-Sheet Composer Dialog */}
+      {mobileSheetOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('timeline.scheduleTask')}
+        >
+          <div
+            aria-hidden="true"
+            onClick={() => setMobileSheetOpen(false)}
+            className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
+          />
+          <div className="relative z-10 max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border-t border-[var(--border-strong)] bg-[var(--bg)] p-4 pb-8 shadow-[0_-16px_48px_rgba(0,0,0,0.45)]">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="mx-auto h-1.5 w-12 rounded-full bg-[var(--border-strong)]" />
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t('timeline.cancel')}
+                onClick={() => setMobileSheetOpen(false)}
+                className="absolute end-3 top-3 h-8 w-8 rounded-full"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </div>
+            <TimelineSidePanel
+              suggestedStart={suggestedStart}
+              defaultDuration={defaultDuration}
+              unscheduledTasks={unscheduled}
+              submitting={createAndScheduleMutation.isPending}
+              onAddNew={(payload) => createAndScheduleMutation.mutate(payload)}
+              onScheduleExisting={handleScheduleExisting}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

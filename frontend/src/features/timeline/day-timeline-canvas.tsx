@@ -321,7 +321,7 @@ export function DayTimelineCanvas({
               {/* Time label */}
               <span
                 className={cn(
-                  'w-[64px] shrink-0 px-2 pt-1.5 text-end text-[11px] font-semibold tabular-nums transition-colors',
+                  'w-[66px] shrink-0 whitespace-nowrap px-1.5 pt-1.5 text-end text-[10px] font-semibold tabular-nums transition-colors sm:px-2 sm:text-[11px]',
                   isTargetHour ? 'text-[var(--accent)]' : 'text-[var(--muted)]',
                 )}
               >
@@ -462,7 +462,7 @@ export function DayTimelineCanvas({
                       : '0 2px 10px -4px rgb(0 0 0 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.08)',
                   }}
                   className={cn(
-                    'group pointer-events-auto relative flex min-w-0 flex-1 cursor-grab flex-col justify-center overflow-hidden rounded-2xl border border-s-[3px] px-3 pb-1.5 pt-1 backdrop-blur-md transition-shadow active:cursor-grabbing',
+                    'group pointer-events-auto relative flex min-w-0 flex-1 cursor-grab flex-col justify-center overflow-hidden rounded-2xl border border-s-[3px] px-3 py-2 backdrop-blur-md transition-shadow active:cursor-grabbing sm:pb-1.5 sm:pt-1',
                     column > 0 && 'ms-2',
                     isDragging
                       ? 'z-30 scale-[1.015] border-[var(--accent)] ring-1 ring-[var(--accent)]/40'
@@ -471,14 +471,14 @@ export function DayTimelineCanvas({
                         : 'z-10 border-[var(--border-strong)] hover:border-white/20',
                   )}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
                       <GripVertical
-                        className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]/45 group-hover:text-[var(--muted)]"
+                        className="hidden h-3.5 w-3.5 shrink-0 text-[var(--muted)]/45 group-hover:text-[var(--muted)] sm:block"
                         aria-hidden="true"
                       />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2 sm:justify-start sm:gap-1.5">
                           <p
                             className={cn(
                               'truncate text-[13px] font-semibold tracking-tight text-[var(--text)]',
@@ -494,14 +494,14 @@ export function DayTimelineCanvas({
                             {formatDurationLabel(liveDuration)}
                           </span>
                           {block.hasOverlap && !isDragging && (
-                            <Badge variant="warning" className="px-1.5 py-0 text-[10px]">
+                            <Badge variant="warning" className="hidden px-1.5 py-0 text-[10px] sm:inline-flex">
                               <AlertTriangle className="h-2.5 w-2.5" />
                               {t('timeline.overlapBadge')}
                             </Badge>
                           )}
                         </div>
                         {(!compact || isDragging) && (
-                          <p className="text-[11px] font-medium text-[var(--muted)] tabular-nums">
+                          <p className="mt-0.5 whitespace-nowrap text-[11px] font-medium text-[var(--muted)] tabular-nums">
                             {startLabel} – {endLabel}
                           </p>
                         )}
@@ -510,7 +510,7 @@ export function DayTimelineCanvas({
 
                     <div
                       className={cn(
-                        'flex shrink-0 items-center gap-0.5 rounded-xl border border-[var(--border)] bg-[var(--surface)]/90 p-0.5 shadow-sm backdrop-blur-sm transition-opacity',
+                        'flex w-fit shrink-0 items-center gap-0.5 rounded-xl border border-[var(--border)] bg-[var(--surface)]/90 p-0.5 shadow-sm backdrop-blur-sm transition-opacity',
                         isDragging
                           ? 'opacity-0'
                           : 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100',
