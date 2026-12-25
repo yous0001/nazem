@@ -18,15 +18,18 @@ describe('UI base components', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Conflict detected');
   });
 
-  it('opens TimePicker popover and selects a new hour and minute', () => {
+  it('opens TimePicker popover and selects AM/PM hour and minute', () => {
     const onChange = vi.fn();
     render(<TimePicker value="09:00" onChange={onChange} ariaLabel="Start time" />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Start time' }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: '14' }));
-    expect(onChange).toHaveBeenCalledWith('14:00');
+    fireEvent.click(screen.getByRole('button', { name: 'PM' }));
+    expect(onChange).toHaveBeenCalledWith('21:00');
+
+    fireEvent.click(screen.getByRole('button', { name: '02' }));
+    expect(onChange).toHaveBeenCalledWith('02:00');
   });
 
   it('increments hours and minutes with DurationPicker', () => {
