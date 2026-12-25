@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Alert, Badge, Button, TimePicker } from './index';
+import { Alert, Badge, Button, DurationPicker, TimePicker } from './index';
 
 describe('UI base components', () => {
   it('renders Button with loading state disabled', () => {
@@ -27,5 +27,19 @@ describe('UI base components', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '14' }));
     expect(onChange).toHaveBeenCalledWith('14:00');
+  });
+
+  it('increments hours and minutes with DurationPicker', () => {
+    const onChange = vi.fn();
+    render(<DurationPicker valueMinutes={90} minuteStep={15} onChange={onChange} />);
+
+    expect(screen.getByText('1h')).toBeInTheDocument();
+    expect(screen.getByText('30m')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Increase hours' }));
+    expect(onChange).toHaveBeenCalledWith(150);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Increase minutes' }));
+    expect(onChange).toHaveBeenCalledWith(105);
   });
 });

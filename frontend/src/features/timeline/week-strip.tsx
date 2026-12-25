@@ -30,6 +30,7 @@ export function WeekStrip({ days, selectedDate, todayKey, onSelectDate }: WeekSt
         {days.map((day) => {
           const isSelected = day.dateKey === selectedDate;
           const isToday = day.dateKey === todayKey;
+          const isPast = day.dateKey < todayKey;
           return (
             <button
               key={day.dateKey}
@@ -40,13 +41,19 @@ export function WeekStrip({ days, selectedDate, todayKey, onSelectDate }: WeekSt
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
                 isSelected
                   ? 'btn-accent-gradient text-white'
-                  : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text)]',
+                  : isPast
+                    ? 'text-[var(--muted)]/55 opacity-60 hover:bg-[var(--surface-subtle)] hover:opacity-85'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text)]',
               )}
             >
               <span
                 className={cn(
                   'text-[10px] font-medium uppercase',
-                  isSelected ? 'text-white/85' : 'text-[var(--muted)]',
+                  isSelected
+                    ? 'text-white/85'
+                    : isPast
+                      ? 'text-[var(--muted)]/60'
+                      : 'text-[var(--muted)]',
                 )}
               >
                 {day.weekdayShort}

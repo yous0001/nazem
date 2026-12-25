@@ -9,6 +9,7 @@ export {
   CardHeader,
   CardTitle,
 } from './card';
+export { DurationPicker, type DurationPickerProps } from './duration-picker';
 export { Input, type InputProps } from './input';
 export { Label } from './label';
 export { Select, type SelectProps } from './select';

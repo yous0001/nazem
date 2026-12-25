@@ -9,6 +9,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  DurationPicker,
   Input,
   TimePicker,
 } from '../../components/ui';
@@ -19,7 +20,7 @@ import { STRUCTURED_COLORS, formatDurationLabel, minutesToHHMM } from './timelin
 const DURATION_PRESETS = [15, 30, 45, 60, 90, 120] as const;
 const PRIORITIES: TaskPriority[] = ['LOW', 'MEDIUM', 'HIGH', 'URGENT'];
 
-type ScheduleMode = 'DURATION' | 'RANGE' | 'ALL_DAY';
+type ScheduleMode = 'DURATION' | 'RANGE';
 
 interface TimelineSidePanelProps {
   suggestedStart: string;
@@ -78,7 +79,7 @@ export function TimelineSidePanel({
   const rangeDuration = toMinutes(endTime) - toMinutes(startTime);
   const isRangeInvalid = mode === 'RANGE' && rangeDuration <= 0;
   const effectiveDuration =
-    mode === 'RANGE' ? Math.max(5, rangeDuration) : Math.max(5, Math.min(480, durationMinutes));
+    mode === 'RANGE' ? Math.max(5, rangeDuration) : Math.max(5, Math.min(720, durationMinutes));
   const previewEnd = mode === 'RANGE' ? endTime : computeEndHHMM(startTime, durationMinutes);
 
   const handleStartChange = (nextStart: string): void => {
@@ -89,7 +90,7 @@ export function TimelineSidePanel({
   };
 
   const handleDurationChange = (nextMin: number): void => {
-    const safe = Math.max(5, Math.min(480, nextMin || 30));
+    const safe = Math.max(5, Math.min(720, nextMin || 30));
     setDurationMinutes(safe);
     setEndTime(computeEndHHMM(startTime, safe));
   };
@@ -100,7 +101,7 @@ export function TimelineSidePanel({
     if (!trimmed || isRangeInvalid) return;
     onAddNew({
       newTitle: trimmed,
-      kind: mode === 'ALL_DAY' ? 'ALL_DAY' : 'TIMED',
+      kind: 'TIMED',
       startTime,
       durationMinutes: effectiveDuration,
       color,
@@ -124,7 +125,7 @@ export function TimelineSidePanel({
               </span>
               <span>{t('timeline.scheduleTask')}</span>
             </span>
-            {mode !== 'ALL_DAY' && !isRangeInvalid && (
+            {!isRangeInvalid && (
               <Badge variant="accent" className="tabular-nums">
                 {t('timeline.endsAt', { start: startTime, end: previewEnd })} ·{' '}
                 {formatDurationLabel(effectiveDuration)}
@@ -141,13 +142,12 @@ export function TimelineSidePanel({
               onChange={(e) => setTitle(e.target.value)}
             />
 
-            {/* 3-way Scheduling Mode Switch: Duration / From-To / All-day */}
-            <div className="grid grid-cols-3 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-1">
+            {/* Clean 2-way Mode Switch: Duration / From – To */}
+            <div className="grid grid-cols-2 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-1">
               {(
                 [
                   { id: 'DURATION', label: t('timeline.modeDuration') },
                   { id: 'RANGE', label: t('timeline.modeRange') },
-                  { id: 'ALL_DAY', label: t('timeline.allDay') },
                 ] as const
               ).map((item) => (
                 <button
@@ -155,7 +155,7 @@ export function TimelineSidePanel({
                   type="button"
                   onClick={() => setMode(item.id)}
                   className={cn(
-                    'cursor-pointer rounded-lg py-1.5 text-[11px] font-semibold transition-all',
+                    'cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition-all',
                     mode === item.id
                       ? 'bg-[var(--surface)] text-[var(--text)] shadow-[var(--shadow-sm)]'
                       : 'text-[var(--muted)] hover:text-[var(--text)]',
@@ -166,34 +166,18 @@ export function TimelineSidePanel({
               ))}
             </div>
 
-            {mode === 'DURATION' && (
-              <>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="space-y-1">
-                    <span className="text-[11px] font-medium text-[var(--muted)]">
-                      {t('timeline.startTime')}
-                    </span>
-                    <TimePicker
-                      value={startTime}
-                      minuteStep={15}
-                      ariaLabel={t('timeline.startTime')}
-                      onChange={handleStartChange}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-[11px] font-medium text-[var(--muted)]">
-                      {t('timeline.customMin')}
-                    </span>
-                    <Input
-                      type="number"
-                      min={5}
-                      max={480}
-                      step={5}
-                      className="h-9 tabular-nums"
-                      value={durationMinutes}
-                      onChange={(e) => handleDurationChange(Number(e.target.value))}
-                    />
-                  </div>
+            {mode === 'DURATION' ? (
+              <div className="space-y-3">
+                <div className="space-y-1">
+                  <span className="text-[11px] font-medium text-[var(--muted)]">
+                    {t('timeline.startTime')}
+                  </span>
+                  <TimePicker
+                    value={startTime}
+                    minuteStep={15}
+                    ariaLabel={t('timeline.startTime')}
+                    onChange={handleStartChange}
+                  />
                 </div>
 
                 <div className="space-y-1.5">
@@ -201,7 +185,12 @@ export function TimelineSidePanel({
                     <Clock className="h-3 w-3" aria-hidden="true" />
                     <span>{t('timeline.howLong')}</span>
                   </span>
-                  <div className="grid grid-cols-3 gap-1.5">
+                  <DurationPicker
+                    valueMinutes={durationMinutes}
+                    minuteStep={15}
+                    onChange={handleDurationChange}
+                  />
+                  <div className="grid grid-cols-3 gap-1.5 pt-0.5">
                     {DURATION_PRESETS.map((min) => (
                       <button
                         key={min}
@@ -219,10 +208,8 @@ export function TimelineSidePanel({
                     ))}
                   </div>
                 </div>
-              </>
-            )}
-
-            {mode === 'RANGE' && (
+              </div>
+            ) : (
               <div className="space-y-2.5">
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="space-y-1">
@@ -252,12 +239,10 @@ export function TimelineSidePanel({
               </div>
             )}
 
-            {mode !== 'ALL_DAY' && (
-              <p className="flex items-center gap-1.5 text-[11px] text-[var(--muted)]">
-                <MousePointerClick className="h-3 w-3 text-[var(--accent)]" aria-hidden="true" />
-                <span>{t('timeline.pickOnTimelineHint')}</span>
-              </p>
-            )}
+            <p className="flex items-center gap-1.5 text-[11px] text-[var(--muted)]">
+              <MousePointerClick className="h-3 w-3 text-[var(--accent)]" aria-hidden="true" />
+              <span>{t('timeline.pickOnTimelineHint')}</span>
+            </p>
 
             {/* Priority row */}
             <div className="flex flex-wrap gap-1">
@@ -348,24 +333,14 @@ export function TimelineSidePanel({
                       {formatDurationLabel(est)}
                     </span>
                   </div>
-                  <div className="flex gap-1.5">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-7 flex-1 text-[11px]"
-                      onClick={() => onScheduleExisting(task, 'TIMED', startTime, est)}
-                    >
-                      {t('timeline.scheduleNow')} · {startTime}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 text-[11px]"
-                      onClick={() => onScheduleExisting(task, 'ALL_DAY', startTime, est)}
-                    >
-                      {t('timeline.addAllDay')}
-                    </Button>
-                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 w-full text-[11px]"
+                    onClick={() => onScheduleExisting(task, 'TIMED', startTime, est)}
+                  >
+                    {t('timeline.scheduleNow')} · {startTime}
+                  </Button>
                 </div>
               );
             })

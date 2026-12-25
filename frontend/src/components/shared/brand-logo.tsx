@@ -10,9 +10,9 @@ export interface BrandLogoProps {
 }
 
 const IMAGE_SIZE: Record<NonNullable<BrandLogoProps['size']>, string> = {
-  sm: 'h-8 w-8 rounded-lg',
-  md: 'h-9 w-9 rounded-xl',
-  lg: 'h-16 w-16 rounded-2xl',
+  sm: 'h-9 w-9 rounded-xl',
+  md: 'h-12 w-12 rounded-2xl',
+  lg: 'h-20 w-20 rounded-3xl',
 };
 
 export function BrandLogo({
