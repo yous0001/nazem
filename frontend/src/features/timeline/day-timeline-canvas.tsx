@@ -5,13 +5,14 @@ import {
   Clock,
   Copy,
   GripVertical,
+  Moon,
   Plus,
   Sparkles,
   Trash2,
 } from 'lucide-react';
 import { type PointerEvent as ReactPointerEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button, Card } from '../../components/ui';
+import { Badge, Button, Card, Input } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import type { TimeBlockResponse } from '../../types/generated/api.types';
 import {
@@ -23,6 +24,12 @@ import {
 
 const HOUR_HEIGHT = 80;
 const SNAP_MINUTES = 15;
+const SLEEP_PRESETS = [
+  { labelKey: 'timeline.earlyBird', wake: '06:00', bed: '22:00' },
+  { labelKey: 'timeline.standard', wake: '07:00', bed: '23:00' },
+  { labelKey: 'timeline.nightOwl', wake: '09:00', bed: '23:59' },
+  { labelKey: 'timeline.fullDay', wake: '00:00', bed: '23:59' },
+] as const;
 
 interface DragState {
   blockId: string;
@@ -39,11 +46,14 @@ interface DayTimelineCanvasProps {
   isToday: boolean;
   dayStartHour: number;
   dayEndHour: number;
+  wakeUpTime: string;
+  bedtime: string;
   use24h: boolean;
   locale: string;
   blocks: TimeBlockResponse[];
   selectedStart: string;
   onSelectSlot: (hhmm: string) => void;
+  onSaveSleepWindow: (wakeUpTime: string, bedtime: string) => void;
   onToggleComplete: (block: TimeBlockResponse) => void;
   onMoveOrResize: (block: TimeBlockResponse, nextStartMin: number, nextEndMin: number) => void;
   onDuplicateToday: (block: TimeBlockResponse) => void;
@@ -60,11 +70,14 @@ export function DayTimelineCanvas({
   isToday,
   dayStartHour,
   dayEndHour,
+  wakeUpTime,
+  bedtime,
   use24h,
   locale,
   blocks,
   selectedStart,
   onSelectSlot,
+  onSaveSleepWindow,
   onToggleComplete,
   onMoveOrResize,
   onDuplicateToday,
@@ -82,6 +95,9 @@ export function DayTimelineCanvas({
   const positioned = layoutTimedBlocks(blocks, dayStartHour, dayEndHour);
 
   const [drag, setDrag] = useState<DragState | null>(null);
+  const [sleepOpen, setSleepOpen] = useState(false);
+  const [draftWake, setDraftWake] = useState(wakeUpTime);
+  const [draftBed, setDraftBed] = useState(bedtime);
   const dragRef = useRef<DragState | null>(null);
 
   const now = new Date();
@@ -174,10 +190,17 @@ export function DayTimelineCanvas({
     }
   };
 
+  const applyPreset = (wake: string, bed: string): void => {
+    setDraftWake(wake);
+    setDraftBed(bed);
+    onSaveSleepWindow(wake, bed);
+    setSleepOpen(false);
+  };
+
   return (
     <Card className="overflow-hidden border-[var(--border-strong)] bg-[var(--surface)]/85 shadow-[var(--shadow-md)] backdrop-blur-md">
-      {/* Slim Day Progress Header Bar */}
-      <div className="flex items-center justify-between gap-4 border-b border-[var(--border)] bg-[var(--surface-subtle)]/50 px-4 py-2.5">
+      {/* Slim Day Progress & Sleep Window Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-subtle)]/50 px-4 py-2.5">
         <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
           <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
           <span className="tabular-nums">
@@ -186,20 +209,91 @@ export function DayTimelineCanvas({
               : `${completedBlocks} / ${totalBlocks} · ${progressPct}%`}
           </span>
         </div>
-        <div className="h-1.5 w-32 overflow-hidden rounded-full bg-[var(--border)]">
-          <div
-            className="btn-accent-gradient h-full rounded-full transition-all duration-300"
-            style={{ width: `${progressPct}%` }}
-          />
+
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setDraftWake(wakeUpTime);
+              setDraftBed(bedtime);
+              setSleepOpen((prev) => !prev);
+            }}
+            className={cn(
+              'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium tabular-nums transition-colors',
+              sleepOpen
+                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]',
+            )}
+          >
+            <Moon className="h-3 w-3" aria-hidden="true" />
+            <span>{t('timeline.activeWindow', { wake: wakeUpTime, bed: bedtime })}</span>
+          </button>
+
+          <div className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-[var(--border)] sm:block">
+            <div
+              className="btn-accent-gradient h-full rounded-full transition-all duration-300"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
         </div>
       </div>
 
-      {/* Main Scrollable Hour Canvas */}
+      {/* Inline Sleep Hours Customizer (hides sleeping hours directly!) */}
+      {sleepOpen && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--accent-soft)]/35 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text)]">
+              <Moon className="h-3.5 w-3.5 text-[var(--accent)]" />
+              {t('timeline.sleepHours')}
+            </span>
+            <Input
+              type="time"
+              aria-label={t('settings.wakeUpTime')}
+              value={draftWake}
+              onChange={(e) => setDraftWake(e.target.value)}
+              className="h-8 w-28 tabular-nums"
+            />
+            <span className="text-xs text-[var(--muted)]">–</span>
+            <Input
+              type="time"
+              aria-label={t('settings.bedtime')}
+              value={draftBed}
+              onChange={(e) => setDraftBed(e.target.value)}
+              className="h-8 w-28 tabular-nums"
+            />
+            <Button
+              size="sm"
+              className="h-8"
+              onClick={() => {
+                onSaveSleepWindow(draftWake, draftBed);
+                setSleepOpen(false);
+              }}
+            >
+              {t('settings.save')}
+            </Button>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {SLEEP_PRESETS.map((preset) => (
+              <button
+                key={preset.labelKey}
+                type="button"
+                onClick={() => applyPreset(preset.wake, preset.bed)}
+                className="cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              >
+                {t(preset.labelKey)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Main Scrollable Timeline Canvas with Central Flowing Axis Spine */}
       <div className="relative select-none" style={{ height: hours.length * HOUR_HEIGHT }}>
-        {/* Tinted left/start time gutter backdrop */}
+        {/* Signature central timeline line — all times & events anchor here */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 start-0 w-[68px] border-e border-[var(--border)] bg-[var(--surface-subtle)]/35"
+          className="pointer-events-none absolute bottom-0 start-[76px] top-0 w-[2px] -translate-x-1/2 bg-gradient-to-b from-[var(--accent)]/60 via-[var(--border-strong)] to-[var(--accent-2)]/50 rtl:translate-x-1/2"
         />
 
         {/* Clickable Hour Rows */}
@@ -216,38 +310,42 @@ export function DayTimelineCanvas({
               title={t('timeline.clickSlotHint', { time: hhmm })}
               style={{ top: idx * HOUR_HEIGHT, height: HOUR_HEIGHT }}
               className={cn(
-                'group absolute inset-x-0 flex cursor-pointer items-stretch border-b border-[var(--border)]/80 text-start transition-colors',
-                isTargetHour
-                  ? 'bg-[var(--accent-soft)]/45'
-                  : 'hover:bg-[var(--surface-subtle)]/50',
+                'group absolute inset-x-0 flex cursor-pointer items-stretch text-start transition-colors',
+                isTargetHour ? 'bg-[var(--accent-soft)]/35' : 'hover:bg-[var(--surface-subtle)]/45',
               )}
             >
-              {/* Time Gutter Label */}
+              {/* Time label */}
               <span
                 className={cn(
-                  'relative flex w-[68px] shrink-0 items-start justify-end gap-1.5 px-2.5 pt-2 text-[11px] font-semibold tabular-nums transition-colors',
+                  'w-[64px] shrink-0 px-2 pt-1.5 text-end text-[11px] font-semibold tabular-nums transition-colors',
                   isTargetHour ? 'text-[var(--accent)]' : 'text-[var(--muted)]',
                 )}
               >
-                {isTargetHour && (
-                  <span
-                    aria-hidden="true"
-                    className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)] shadow-[0_0_6px_var(--accent)]"
-                  />
-                )}
-                <span>{label}</span>
+                {label}
               </span>
 
-              {/* Slot Body */}
-              <div className="relative flex-1">
+              {/* Hour node directly on the central line */}
+              <span className="relative flex w-[24px] shrink-0 justify-center pt-2.5">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'h-2 w-2 rounded-full transition-all',
+                    isTargetHour
+                      ? 'scale-125 bg-[var(--accent)] shadow-[0_0_8px_var(--accent)]'
+                      : 'bg-[var(--border-strong)] group-hover:scale-125 group-hover:bg-[var(--accent)]',
+                  )}
+                />
+              </span>
+
+              {/* Slot Guide Line */}
+              <div className="relative flex-1 border-t border-[var(--border)]/70">
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dotted border-[var(--border)]/85"
+                  className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dotted border-[var(--border)]/65"
                 />
-                {/* Ghost drop-zone highlight on selected/hover slot */}
                 <span
                   className={cn(
-                    'ms-3 mt-2 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-medium transition-all',
+                    'ms-3 mt-1.5 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-medium transition-opacity',
                     isTargetHour
                       ? 'border-dashed border-[var(--accent)]/60 bg-[var(--accent)]/12 text-[var(--accent)] opacity-100'
                       : 'border-transparent text-[var(--muted)] opacity-0 group-hover:opacity-100',
@@ -261,20 +359,20 @@ export function DayTimelineCanvas({
           );
         })}
 
-        {/* Live current-time glowing indicator line */}
+        {/* Live current-time indicator anchored on the central line */}
         {showNowLine && (
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 z-20 flex items-center"
             style={{ top: ((nowMinutes - minBound) / 60) * HOUR_HEIGHT }}
           >
-            <span className="ms-[63px] h-2.5 w-2.5 rounded-full bg-[var(--danger)] shadow-[0_0_12px_var(--danger)]" />
-            <span className="h-[2px] flex-1 bg-gradient-to-r from-[var(--danger)] via-[var(--danger)]/60 to-transparent" />
+            <span className="ms-[71px] h-2.5 w-2.5 rounded-full bg-[var(--danger)] shadow-[0_0_12px_var(--danger)]" />
+            <span className="h-[2px] flex-1 bg-gradient-to-r from-[var(--danger)] via-[var(--danger)]/55 to-transparent" />
           </div>
         )}
 
-        {/* Draggable & Resizable Block Cards */}
-        <div className="pointer-events-none absolute inset-y-0 start-[68px] end-3">
+        {/* Spine-Anchored Draggable & Resizable Event Cards */}
+        <div className="pointer-events-none absolute inset-y-0 start-[76px] end-3">
           {positioned.map(({ block, startMinutes, endMinutes, column, totalColumns }) => {
             const isDragging = drag?.blockId === block.id;
             const liveStart = isDragging ? drag.currentStartMin : startMinutes;
@@ -282,7 +380,7 @@ export function DayTimelineCanvas({
             const liveDuration = Math.max(SNAP_MINUTES, liveEnd - liveStart);
 
             const top = ((liveStart - minBound) / 60) * HOUR_HEIGHT + 3;
-            const height = Math.max(38, (liveDuration / 60) * HOUR_HEIGHT - 6);
+            const height = Math.max(40, (liveDuration / 60) * HOUR_HEIGHT - 6);
             const widthPct = 100 / totalColumns;
             const done = block.task.status === 'COMPLETED';
             const accent = block.task.color || '#6366f1';
@@ -308,135 +406,153 @@ export function DayTimelineCanvas({
             return (
               <div
                 key={block.id}
-                onPointerDown={(e) => startDrag(e, block, 'move', startMinutes, endMinutes)}
-                onPointerMove={handlePointerMove}
-                onPointerUp={(e) => handlePointerUp(e, block)}
-                onPointerCancel={(e) => handlePointerUp(e, block)}
                 style={{
                   top,
                   height,
-                  width: `calc(${widthPct}% - 6px)`,
-                  insetInlineStart: `calc(${column * widthPct}% + 3px)`,
-                  background: `linear-gradient(125deg, ${accent}24 0%, var(--surface) 70%)`,
-                  borderInlineStartColor: accent,
-                  boxShadow: isDragging
-                    ? `0 14px 32px -8px ${accent}55, inset 0 1px 0 rgb(255 255 255 / 0.14)`
-                    : '0 2px 10px -4px rgb(0 0 0 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.08)',
+                  width: `calc(${widthPct}% - 4px)`,
+                  insetInlineStart: `calc(${column * widthPct}%)`,
                 }}
-                className={cn(
-                  'group pointer-events-auto absolute flex cursor-grab flex-col justify-center overflow-hidden rounded-2xl border border-s-[4px] px-3 pb-1.5 pt-1 backdrop-blur-md transition-shadow active:cursor-grabbing',
-                  isDragging
-                    ? 'z-30 scale-[1.018] border-[var(--accent)] ring-1 ring-[var(--accent)]/40'
-                    : block.hasOverlap
-                      ? 'z-10 border-[var(--warning)]/80'
-                      : 'z-10 border-[var(--border-strong)] hover:border-white/20',
-                )}
+                className="pointer-events-none absolute flex items-center"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <GripVertical
-                      className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]/45 transition-colors group-hover:text-[var(--muted)]"
-                      aria-hidden="true"
-                    />
+                {/* Node + short connector anchored right on the central line (first column) */}
+                {column === 0 && (
+                  <div className="pointer-events-auto relative z-20 -ms-3.5 flex items-center">
                     <button
                       type="button"
                       aria-label={block.task.title}
                       onClick={() => onToggleComplete(block)}
                       style={{
-                        backgroundColor: done ? accent : `${accent}26`,
+                        backgroundColor: done ? accent : 'var(--surface)',
                         borderColor: accent,
                         color: done ? '#ffffff' : accent,
-                        boxShadow: done ? `0 0 12px ${accent}66` : undefined,
+                        boxShadow: done ? `0 0 14px ${accent}77` : `0 0 0 4px var(--bg)`,
                       }}
-                      className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl border-[1.5px] transition-transform hover:scale-105"
+                      className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 transition-transform hover:scale-110"
                     >
                       {done ? <Check className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
                     </button>
-
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <p
-                          className={cn(
-                            'truncate text-[13px] font-semibold tracking-tight text-[var(--text)]',
-                            done && 'text-[var(--muted)] line-through',
-                          )}
-                        >
-                          {block.task.title}
-                        </p>
-                        <span
-                          style={{ backgroundColor: `${accent}26`, color: accent }}
-                          className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums"
-                        >
-                          {formatDurationLabel(liveDuration)}
-                        </span>
-                        {block.hasOverlap && !isDragging && (
-                          <Badge variant="warning" className="px-1.5 py-0 text-[10px]">
-                            <AlertTriangle className="h-2.5 w-2.5" />
-                            {t('timeline.overlapBadge')}
-                          </Badge>
-                        )}
-                      </div>
-                      {(!compact || isDragging) && (
-                        <p className="text-[11px] font-medium text-[var(--muted)] tabular-nums">
-                          {startLabel} – {endLabel}
-                        </p>
-                      )}
-                    </div>
+                    <span
+                      aria-hidden="true"
+                      style={{ backgroundColor: accent }}
+                      className="h-[2px] w-3 opacity-60"
+                    />
                   </div>
+                )}
 
-                  {/* Frosted quick-action pill tray */}
-                  <div
-                    className={cn(
-                      'flex shrink-0 items-center gap-0.5 rounded-xl border border-[var(--border)] bg-[var(--surface)]/90 p-0.5 shadow-sm backdrop-blur-sm transition-opacity',
-                      isDragging
-                        ? 'opacity-0'
-                        : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100',
-                    )}
-                  >
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6 rounded-lg text-[var(--muted)] hover:text-[var(--accent)]"
-                      title={t('timeline.duplicateToday')}
-                      aria-label={t('timeline.duplicateToday')}
-                      onClick={() => onDuplicateToday(block)}
-                    >
-                      <Copy className="h-3 w-3" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6 rounded-lg text-[var(--muted)] hover:text-[var(--accent)]"
-                      title={t('timeline.duplicateTomorrow')}
-                      aria-label={t('timeline.duplicateTomorrow')}
-                      onClick={() => onCopyTomorrow(block)}
-                    >
-                      <CalendarArrowUp className="h-3 w-3" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6 rounded-lg text-[var(--muted)] hover:text-[var(--danger)]"
-                      title={t('timeline.unschedule')}
-                      aria-label={t('timeline.unschedule')}
-                      onClick={() => onUnschedule(block.id)}
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Smooth bottom drag-to-resize pill handle */}
+                {/* Glassmorphic Event Card */}
                 <div
-                  role="separator"
-                  aria-label="Resize duration"
-                  onPointerDown={(e) => startDrag(e, block, 'resize', startMinutes, endMinutes)}
+                  onPointerDown={(e) => startDrag(e, block, 'move', startMinutes, endMinutes)}
                   onPointerMove={handlePointerMove}
                   onPointerUp={(e) => handlePointerUp(e, block)}
                   onPointerCancel={(e) => handlePointerUp(e, block)}
-                  className="absolute inset-x-0 bottom-0 flex h-2.5 cursor-ns-resize items-center justify-center"
+                  style={{
+                    height: '100%',
+                    background: `linear-gradient(125deg, ${accent}24 0%, var(--surface) 70%)`,
+                    borderInlineStartColor: accent,
+                    boxShadow: isDragging
+                      ? `0 14px 32px -8px ${accent}55, inset 0 1px 0 rgb(255 255 255 / 0.14)`
+                      : '0 2px 10px -4px rgb(0 0 0 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.08)',
+                  }}
+                  className={cn(
+                    'group pointer-events-auto relative flex min-w-0 flex-1 cursor-grab flex-col justify-center overflow-hidden rounded-2xl border border-s-[3px] px-3 pb-1.5 pt-1 backdrop-blur-md transition-shadow active:cursor-grabbing',
+                    column > 0 && 'ms-2',
+                    isDragging
+                      ? 'z-30 scale-[1.015] border-[var(--accent)] ring-1 ring-[var(--accent)]/40'
+                      : block.hasOverlap
+                        ? 'z-10 border-[var(--warning)]/80'
+                        : 'z-10 border-[var(--border-strong)] hover:border-white/20',
+                  )}
                 >
-                  <span className="h-1 w-12 rounded-full bg-[var(--muted)]/0 transition-colors group-hover:bg-[var(--muted)]/50" />
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <GripVertical
+                        className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]/45 group-hover:text-[var(--muted)]"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <p
+                            className={cn(
+                              'truncate text-[13px] font-semibold tracking-tight text-[var(--text)]',
+                              done && 'text-[var(--muted)] line-through',
+                            )}
+                          >
+                            {block.task.title}
+                          </p>
+                          <span
+                            style={{ backgroundColor: `${accent}26`, color: accent }}
+                            className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums"
+                          >
+                            {formatDurationLabel(liveDuration)}
+                          </span>
+                          {block.hasOverlap && !isDragging && (
+                            <Badge variant="warning" className="px-1.5 py-0 text-[10px]">
+                              <AlertTriangle className="h-2.5 w-2.5" />
+                              {t('timeline.overlapBadge')}
+                            </Badge>
+                          )}
+                        </div>
+                        {(!compact || isDragging) && (
+                          <p className="text-[11px] font-medium text-[var(--muted)] tabular-nums">
+                            {startLabel} – {endLabel}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div
+                      className={cn(
+                        'flex shrink-0 items-center gap-0.5 rounded-xl border border-[var(--border)] bg-[var(--surface)]/90 p-0.5 shadow-sm backdrop-blur-sm transition-opacity',
+                        isDragging
+                          ? 'opacity-0'
+                          : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100',
+                      )}
+                    >
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 rounded-lg text-[var(--muted)] hover:text-[var(--accent)]"
+                        title={t('timeline.duplicateToday')}
+                        aria-label={t('timeline.duplicateToday')}
+                        onClick={() => onDuplicateToday(block)}
+                      >
+                        <Copy className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 rounded-lg text-[var(--muted)] hover:text-[var(--accent)]"
+                        title={t('timeline.duplicateTomorrow')}
+                        aria-label={t('timeline.duplicateTomorrow')}
+                        onClick={() => onCopyTomorrow(block)}
+                      >
+                        <CalendarArrowUp className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 rounded-lg text-[var(--muted)] hover:text-[var(--danger)]"
+                        title={t('timeline.unschedule')}
+                        aria-label={t('timeline.unschedule')}
+                        onClick={() => onUnschedule(block.id)}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Drag-to-resize bottom handle */}
+                  <div
+                    role="separator"
+                    aria-label="Resize duration"
+                    onPointerDown={(e) => startDrag(e, block, 'resize', startMinutes, endMinutes)}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={(e) => handlePointerUp(e, block)}
+                    onPointerCancel={(e) => handlePointerUp(e, block)}
+                    className="absolute inset-x-0 bottom-0 flex h-2.5 cursor-ns-resize items-center justify-center"
+                  >
+                    <span className="h-1 w-12 rounded-full bg-[var(--muted)]/0 transition-colors group-hover:bg-[var(--muted)]/50" />
+                  </div>
                 </div>
               </div>
             );

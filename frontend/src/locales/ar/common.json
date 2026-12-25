@@ -140,7 +140,13 @@
     "customMin": "مخصص (د)",
     "endsAt": "{{start}} ← {{end}}",
     "addToDay": "أضف لليوم",
-    "nextSlot": "أقرب وقت متاح"
+    "nextSlot": "أقرب وقت متاح",
+    "sleepHours": "ساعات النوم",
+    "activeWindow": "{{wake}} – {{bed}}",
+    "earlyBird": "مبكر",
+    "standard": "عادي",
+    "nightOwl": "متأخر",
+    "fullDay": "24س"
   },
   "phaseNotice": "سيتم إطلاق هذه الصفحة في مرحلتها المحددة. يمكنك إدارة مهامك حالياً.",
   "goToTasks": "الانتقال إلى المهام",

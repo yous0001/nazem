@@ -63,9 +63,10 @@ export function TimelinePage() {
   const use24h = (prefsQuery.data?.timeFormat ?? 'H24') === 'H24';
   const defaultDuration = prefsQuery.data?.defaultTaskDurationMinutes ?? 30;
   const wakeUpTime = prefsQuery.data?.wakeUpTime ?? '07:00';
-  const dayStartHour = parseHourFromHHMM(prefsQuery.data?.wakeUpTime, 7);
-  const rawEndHour = parseHourFromHHMM(prefsQuery.data?.bedtime, 23);
-  const dayEndHour = Math.max(dayStartHour + 6, rawEndHour <= dayStartHour ? 23 : rawEndHour);
+  const bedtime = prefsQuery.data?.bedtime ?? '23:00';
+  const dayStartHour = parseHourFromHHMM(wakeUpTime, 7);
+  const rawEndHour = bedtime === '23:59' ? 24 : parseHourFromHHMM(bedtime, 23);
+  const dayEndHour = Math.max(dayStartHour + 6, rawEndHour <= dayStartHour ? 24 : rawEndHour);
   const firstDayOfWeek = prefsQuery.data?.firstDayOfWeek ?? (language === 'ar' ? 6 : 1);
   const weekDays = useMemo(
     () => getWeekStrip(dateKey, firstDayOfWeek, locale),
@@ -198,6 +199,18 @@ export function TimelinePage() {
     mutationFn: (id: string) =>
       apiRequest<{ status: string }>(`/time-blocks/${id}`, { method: 'DELETE', accessToken }),
     onSuccess: invalidate,
+  });
+
+  const saveSleepMutation = useMutation({
+    mutationFn: (payload: { wakeUpTime: string; bedtime: string }) =>
+      apiRequest<PreferencesResponse>('/preferences', {
+        method: 'PATCH',
+        accessToken,
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['preferences'], updated);
+    },
   });
 
   const toggleTaskMutation = useMutation({
@@ -425,11 +438,16 @@ export function TimelinePage() {
               isToday={isToday}
               dayStartHour={dayStartHour}
               dayEndHour={dayEndHour}
+              wakeUpTime={wakeUpTime}
+              bedtime={bedtime}
               use24h={use24h}
               locale={locale}
               blocks={timedBlocks}
               selectedStart={suggestedStart}
               onSelectSlot={(hhmm) => setSelectedStart(hhmm)}
+              onSaveSleepWindow={(nextWake, nextBed) =>
+                saveSleepMutation.mutate({ wakeUpTime: nextWake, bedtime: nextBed })
+              }
               onToggleComplete={toggleBlockTask}
               onMoveOrResize={handleMoveOrResize}
               onDuplicateToday={(b) =>

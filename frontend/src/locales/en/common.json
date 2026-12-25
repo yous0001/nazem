@@ -140,7 +140,13 @@
     "customMin": "Custom (min)",
     "endsAt": "{{start}} → {{end}}",
     "addToDay": "Add to day",
-    "nextSlot": "Next open slot"
+    "nextSlot": "Next open slot",
+    "sleepHours": "Sleep hours",
+    "activeWindow": "{{wake}} – {{bed}}",
+    "earlyBird": "Early",
+    "standard": "Standard",
+    "nightOwl": "Late",
+    "fullDay": "24h"
   },
   "phaseNotice": "This view is scheduled for its upcoming phase. Manage your tasks in the meantime.",
   "goToTasks": "Go to Tasks",
