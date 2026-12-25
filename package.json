@@ -1,0 +1,27 @@
+{
+  "name": "nazem",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Nazem (نظم) — Personal productivity and time management platform",
+  "scripts": {
+    "dev:frontend": "pnpm --dir frontend dev",
+    "dev:backend": "pnpm --dir backend start:dev",
+    "build": "pnpm --dir backend build && pnpm --dir frontend build",
+    "build:backend": "pnpm --dir backend build",
+    "build:frontend": "pnpm --dir frontend build",
+    "lint": "pnpm --dir backend lint && pnpm --dir frontend lint",
+    "typecheck": "pnpm --dir backend typecheck && pnpm --dir frontend typecheck",
+    "test": "pnpm --dir backend test && pnpm --dir frontend test",
+    "test:backend": "pnpm --dir backend test",
+    "test:frontend": "pnpm --dir frontend test",
+    "db:generate": "pnpm --dir backend prisma:generate",
+    "db:validate": "pnpm --dir backend prisma:validate",
+    "db:migrate": "pnpm --dir backend prisma:migrate:dev",
+    "db:status": "pnpm --dir backend prisma:migrate:status",
+    "openapi:export": "pnpm --dir backend openapi:export"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}

@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: nazem-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nazem
+      POSTGRES_PASSWORD: nazem_dev_password
+      POSTGRES_DB: nazem_dev
+    ports:
+      - '5432:5432'
+    volumes:
+      - nazem_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U nazem -d nazem_dev']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  nazem_pgdata:

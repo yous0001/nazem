@@ -1,0 +1,163 @@
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { OrganizationService } from '../../organization/organization.service';
+import type {
+  ChecklistItemResponseDto,
+  CreateChecklistItemDto,
+  CreateTaskDto,
+  QueryTasksDto,
+  TaskResponseDto,
+  UpdateChecklistItemDto,
+  UpdateTaskDto,
+} from '../dto/task.dto';
+import { toTaskResponse } from '../mappers/task.mapper';
+import { TasksRepository } from '../repositories/tasks.repository';
+
+@Injectable()
+export class TasksService {
+  constructor(
+    private readonly repository: TasksRepository,
+    private readonly organizationService: OrganizationService,
+  ) {}
+
+  public async listTasks(userId: string, query: QueryTasksDto): Promise<TaskResponseDto[]> {
+    const tasks = await this.repository.listTasks(userId, query);
+    return tasks.map(toTaskResponse);
+  }
+
+  public async getTask(userId: string, taskId: string): Promise<TaskResponseDto> {
+    const task = await this.repository.findOwnedTask(userId, taskId);
+    if (!task) {
+      throw new NotFoundException({ code: 'TASK_NOT_FOUND', message: 'Task not found.' });
+    }
+    return toTaskResponse(task);
+  }
+
+  public async createTask(userId: string, dto: CreateTaskDto): Promise<TaskResponseDto> {
+    const spaceId = dto.spaceId ?? (await this.organizationService.ensureDefaultSpace(userId));
+    const task = await this.repository.createTask(
+      userId,
+      {
+        userId,
+        spaceId,
+        projectId: dto.projectId ?? null,
+        categoryId: dto.categoryId ?? null,
+        title: dto.title,
+        description: dto.description ?? null,
+        priority: dto.priority ?? 'MEDIUM',
+        estimatedDurationMinutes: dto.estimatedDurationMinutes ?? null,
+        deadlineKind: dto.deadlineKind ?? null,
+        deadlineDate: dto.deadlineDate ? new Date(`${dto.deadlineDate}T00:00:00.000Z`) : null,
+        dueAt: dto.dueAt ? new Date(dto.dueAt) : null,
+      },
+      dto.tagIds ?? [],
+    );
+    return toTaskResponse(task);
+  }
+
+  public async updateTask(
+    userId: string,
+    taskId: string,
+    dto: UpdateTaskDto,
+  ): Promise<TaskResponseDto> {
+    const completedAt = this.repository.resolveCompletedAt(dto.status);
+    const outcome = await this.repository.updateTaskWithVersion(
+      userId,
+      taskId,
+      dto.version,
+      {
+        ...(dto.title !== undefined ? { title: dto.title } : {}),
+        ...(dto.description !== undefined ? { description: dto.description } : {}),
+        ...(dto.status !== undefined ? { status: dto.status } : {}),
+        ...(completedAt !== undefined ? { completedAt } : {}),
+        ...(dto.priority !== undefined ? { priority: dto.priority } : {}),
+        ...(dto.projectId !== undefined ? { projectId: dto.projectId } : {}),
+        ...(dto.categoryId !== undefined ? { categoryId: dto.categoryId } : {}),
+        ...(dto.estimatedDurationMinutes !== undefined
+          ? { estimatedDurationMinutes: dto.estimatedDurationMinutes }
+          : {}),
+        ...(dto.deadlineKind !== undefined ? { deadlineKind: dto.deadlineKind } : {}),
+        ...(dto.deadlineDate !== undefined
+          ? { deadlineDate: dto.deadlineDate ? new Date(`${dto.deadlineDate}T00:00:00.000Z`) : null }
+          : {}),
+        ...(dto.dueAt !== undefined ? { dueAt: dto.dueAt ? new Date(dto.dueAt) : null } : {}),
+      },
+      dto.tagIds,
+    );
+
+    if (outcome === 'not_found') {
+      throw new NotFoundException({ code: 'TASK_NOT_FOUND', message: 'Task not found.' });
+    }
+    if (outcome === 'conflict') {
+      throw new ConflictException({
+        code: 'TASK_VERSION_CONFLICT',
+        message: 'Task was modified by another request. Please refresh and retry.',
+      });
+    }
+
+    return this.getTask(userId, taskId);
+  }
+
+  public async deleteTask(userId: string, taskId: string): Promise<{ status: string }> {
+    const deleted = await this.repository.deleteTask(userId, taskId);
+    if (!deleted) {
+      throw new NotFoundException({ code: 'TASK_NOT_FOUND', message: 'Task not found.' });
+    }
+    return { status: 'ok' };
+  }
+
+  public async addChecklistItem(
+    userId: string,
+    taskId: string,
+    dto: CreateChecklistItemDto,
+  ): Promise<ChecklistItemResponseDto> {
+    const task = await this.repository.findOwnedTask(userId, taskId);
+    if (!task) {
+      throw new NotFoundException({ code: 'TASK_NOT_FOUND', message: 'Task not found.' });
+    }
+    const item = await this.repository.addChecklistItem(userId, taskId, dto);
+    return {
+      id: item.id,
+      title: item.title,
+      isCompleted: item.isCompleted,
+      position: item.position,
+      completedAt: item.completedAt ? item.completedAt.toISOString() : null,
+    };
+  }
+
+  public async updateChecklistItem(
+    userId: string,
+    taskId: string,
+    itemId: string,
+    dto: UpdateChecklistItemDto,
+  ): Promise<ChecklistItemResponseDto> {
+    const item = await this.repository.updateChecklistItem(userId, taskId, itemId, dto);
+    if (!item) {
+      throw new NotFoundException({
+        code: 'CHECKLIST_ITEM_NOT_FOUND',
+        message: 'Checklist item not found.',
+      });
+    }
+    return {
+      id: item.id,
+      title: item.title,
+      isCompleted: item.isCompleted,
+      position: item.position,
+      completedAt: item.completedAt ? item.completedAt.toISOString() : null,
+    };
+  }
+
+  public async deleteChecklistItem(
+    userId: string,
+    taskId: string,
+    itemId: string,
+  ): Promise<{ status: string }> {
+    const deleted = await this.repository.deleteChecklistItem(userId, taskId, itemId);
+    if (!deleted) {
+      throw new NotFoundException({
+        code: 'CHECKLIST_ITEM_NOT_FOUND',
+        message: 'Checklist item not found.',
+      });
+    }
+    return { status: 'ok' };
+  }
+}

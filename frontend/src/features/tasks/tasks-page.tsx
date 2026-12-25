@@ -1,0 +1,402 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check, CheckSquare, Lock, Plus, Search, Trash2 } from 'lucide-react';
+import { type FormEvent, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { EmptyState, PageHeader } from '../../components/shared';
+import {
+  Alert,
+  Badge,
+  type BadgeVariant,
+  Button,
+  Card,
+  CardContent,
+  Input,
+  Select,
+  Skeleton,
+} from '../../components/ui';
+import { ApiError, apiRequest } from '../../lib/api-client';
+import { cn } from '../../lib/cn';
+import { useAuthStore } from '../../stores/auth.store';
+import type {
+  ChecklistItemResponse,
+  CreateTaskRequest,
+  TaskPriority,
+  TaskResponse,
+  TaskStatus,
+  UpdateTaskRequest,
+} from '../../types/generated/api.types';
+
+const PRIORITY_BADGE: Record<TaskPriority, BadgeVariant> = {
+  LOW: 'neutral',
+  MEDIUM: 'info',
+  HIGH: 'warning',
+  URGENT: 'danger',
+};
+
+interface TasksPageProps {
+  mode: 'tasks' | 'inbox';
+}
+
+export function TasksPage({ mode }: TasksPageProps) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const accessToken = useAuthStore((state) => state.accessToken);
+
+  const [newTitle, setNewTitle] = useState('');
+  const [newPriority, setNewPriority] = useState<TaskPriority>('MEDIUM');
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<TaskStatus | ''>(
+    mode === 'inbox' ? 'PENDING' : '',
+  );
+  const [conflictMessage, setConflictMessage] = useState<string | null>(null);
+  const [checklistDrafts, setChecklistDrafts] = useState<Record<string, string>>({});
+
+  const params = new URLSearchParams();
+  if (search.trim()) params.set('search', search.trim());
+  if (statusFilter) params.set('status', statusFilter);
+  const queryString = params.toString();
+
+  const tasksQuery = useQuery({
+    queryKey: ['tasks', mode, queryString],
+    queryFn: () =>
+      apiRequest<TaskResponse[]>(`/tasks${queryString ? `?${queryString}` : ''}`, { accessToken }),
+    enabled: Boolean(accessToken),
+  });
+
+  const invalidate = (): void => {
+    void queryClient.invalidateQueries({ queryKey: ['tasks'] });
+  };
+
+  const createMutation = useMutation({
+    mutationFn: (payload: CreateTaskRequest) =>
+      apiRequest<TaskResponse>('/tasks', {
+        method: 'POST',
+        accessToken,
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      setNewTitle('');
+      invalidate();
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: UpdateTaskRequest }) =>
+      apiRequest<TaskResponse>(`/tasks/${id}`, {
+        method: 'PATCH',
+        accessToken,
+        body: JSON.stringify(data),
+      }),
+    onSuccess: () => {
+      setConflictMessage(null);
+      invalidate();
+    },
+    onError: (err: unknown) => {
+      if (err instanceof ApiError && err.statusCode === 409) {
+        setConflictMessage(t('tasks.conflictError'));
+        invalidate();
+      }
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiRequest<{ status: string }>(`/tasks/${id}`, { method: 'DELETE', accessToken }),
+    onSuccess: invalidate,
+  });
+
+  const addChecklistMutation = useMutation({
+    mutationFn: ({ taskId, title }: { taskId: string; title: string }) =>
+      apiRequest<ChecklistItemResponse>(`/tasks/${taskId}/checklist`, {
+        method: 'POST',
+        accessToken,
+        body: JSON.stringify({ title }),
+      }),
+    onSuccess: (_data, vars) => {
+      setChecklistDrafts((prev) => ({ ...prev, [vars.taskId]: '' }));
+      invalidate();
+    },
+  });
+
+  const toggleChecklistMutation = useMutation({
+    mutationFn: ({
+      taskId,
+      itemId,
+      isCompleted,
+    }: {
+      taskId: string;
+      itemId: string;
+      isCompleted: boolean;
+    }) =>
+      apiRequest<ChecklistItemResponse>(`/tasks/${taskId}/checklist/${itemId}`, {
+        method: 'PATCH',
+        accessToken,
+        body: JSON.stringify({ isCompleted }),
+      }),
+    onSuccess: invalidate,
+  });
+
+  const deleteChecklistMutation = useMutation({
+    mutationFn: ({ taskId, itemId }: { taskId: string; itemId: string }) =>
+      apiRequest<{ status: string }>(`/tasks/${taskId}/checklist/${itemId}`, {
+        method: 'DELETE',
+        accessToken,
+      }),
+    onSuccess: invalidate,
+  });
+
+  const title = mode === 'inbox' ? t('tasks.inboxTitle') : t('tasks.title');
+  const description = mode === 'inbox' ? t('tasks.inboxDescription') : t('tasks.description');
+
+  if (!accessToken) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title={title} description={description} />
+        <EmptyState
+          icon={<Lock className="h-6 w-6" />}
+          title={title}
+          description={t('tasks.signInPrompt')}
+          action={
+            <Link to="/login">
+              <Button>{t('auth.signIn')}</Button>
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
+
+  const tasks = tasksQuery.data ?? [];
+  const completedCount = tasks.filter((task) => task.status === 'COMPLETED').length;
+
+  const handleCreate = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    const trimmed = newTitle.trim();
+    if (!trimmed) return;
+    createMutation.mutate({ title: trimmed, priority: newPriority });
+  };
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title={title}
+        description={description}
+        badge={
+          <div className="flex items-center gap-1.5">
+            <Badge variant="neutral" className="tabular-nums">
+              {t('tasks.totalCount', { count: tasks.length })}
+            </Badge>
+            <Badge variant="success" className="tabular-nums">
+              {t('tasks.completedCount', { count: completedCount })}
+            </Badge>
+          </div>
+        }
+        actions={
+          <>
+            <div className="w-48">
+              <Input
+                type="search"
+                value={search}
+                leadingIcon={<Search className="h-3.5 w-3.5" />}
+                placeholder={t('tasks.searchPlaceholder')}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <div className="w-36">
+              <Select
+                value={statusFilter}
+                aria-label={t('tasks.allStatuses')}
+                onChange={(e) => setStatusFilter(e.target.value as TaskStatus | '')}
+              >
+                <option value="">{t('tasks.allStatuses')}</option>
+                <option value="PENDING">{t('tasks.status.PENDING')}</option>
+                <option value="IN_PROGRESS">{t('tasks.status.IN_PROGRESS')}</option>
+                <option value="COMPLETED">{t('tasks.status.COMPLETED')}</option>
+                <option value="SKIPPED">{t('tasks.status.SKIPPED')}</option>
+              </Select>
+            </div>
+          </>
+        }
+      />
+
+      <Card>
+        <CardContent className="p-3">
+          <form onSubmit={handleCreate} className="flex flex-wrap items-center gap-2">
+            <div className="min-w-[200px] flex-1">
+              <Input
+                type="text"
+                value={newTitle}
+                placeholder={t('tasks.newPlaceholder')}
+                onChange={(e) => setNewTitle(e.target.value)}
+              />
+            </div>
+            <div className="w-32">
+              <Select
+                value={newPriority}
+                aria-label="Priority"
+                onChange={(e) => setNewPriority(e.target.value as TaskPriority)}
+              >
+                <option value="LOW">{t('tasks.priority.LOW')}</option>
+                <option value="MEDIUM">{t('tasks.priority.MEDIUM')}</option>
+                <option value="HIGH">{t('tasks.priority.HIGH')}</option>
+                <option value="URGENT">{t('tasks.priority.URGENT')}</option>
+              </Select>
+            </div>
+            <Button type="submit" loading={createMutation.isPending}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>{t('tasks.add')}</span>
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      {conflictMessage && <Alert variant="warning">{conflictMessage}</Alert>}
+
+      {tasksQuery.isLoading ? (
+        <div className="space-y-2.5">
+          <Skeleton className="h-20 w-full rounded-xl" />
+          <Skeleton className="h-20 w-full rounded-xl" />
+          <Skeleton className="h-20 w-full rounded-xl" />
+        </div>
+      ) : tasks.length === 0 ? (
+        <EmptyState
+          icon={<CheckSquare className="h-6 w-6" />}
+          title={t('tasks.emptyTitle')}
+          description={t('tasks.empty')}
+        />
+      ) : (
+        <div className="space-y-2.5">
+          {tasks.map((task) => {
+            const isCompleted = task.status === 'COMPLETED';
+            const draft = checklistDrafts[task.id] ?? '';
+            return (
+              <Card
+                key={task.id}
+                className="hover:-translate-y-px hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-md)]"
+              >
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <button
+                        type="button"
+                        aria-label={task.title}
+                        onClick={() =>
+                          updateMutation.mutate({
+                            id: task.id,
+                            data: {
+                              version: task.version,
+                              status: isCompleted ? 'PENDING' : 'COMPLETED',
+                            },
+                          })
+                        }
+                        className={cn(
+                          'mt-0.5 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors',
+                          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
+                          isCompleted
+                            ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]'
+                            : 'border-[var(--border-strong)] hover:border-[var(--accent)]',
+                        )}
+                      >
+                        {isCompleted && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                      </button>
+
+                      <div className="min-w-0 space-y-1.5">
+                        <h3
+                          className={cn(
+                            'text-sm font-medium text-[var(--text)]',
+                            isCompleted && 'text-[var(--muted)] line-through',
+                          )}
+                        >
+                          {task.title}
+                        </h3>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge variant={PRIORITY_BADGE[task.priority]}>
+                            {t(`tasks.priority.${task.priority}`)}
+                          </Badge>
+                          <Badge variant="neutral">{t(`tasks.status.${task.status}`)}</Badge>
+                        </div>
+                      </div>
+                    </div>
+
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t('tasks.deleteTask')}
+                      onClick={() => deleteMutation.mutate(task.id)}
+                      className="h-8 w-8 text-[var(--muted)] hover:text-[var(--danger)]"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  </div>
+
+                  {task.checklistItems.length > 0 && (
+                    <ul className="mt-3 space-y-1.5 border-t border-[var(--border)] pt-3 ps-8">
+                      {task.checklistItems.map((item) => (
+                        <li key={item.id} className="group flex items-center justify-between gap-2">
+                          <label className="flex min-w-0 cursor-pointer items-center gap-2 text-xs">
+                            <input
+                              type="checkbox"
+                              checked={item.isCompleted}
+                              onChange={() =>
+                                toggleChecklistMutation.mutate({
+                                  taskId: task.id,
+                                  itemId: item.id,
+                                  isCompleted: !item.isCompleted,
+                                })
+                              }
+                              className="h-3.5 w-3.5 rounded border-[var(--border-strong)] accent-[var(--accent)]"
+                            />
+                            <span
+                              className={cn(
+                                'truncate text-[var(--text-secondary)]',
+                                item.isCompleted && 'text-[var(--muted)] line-through',
+                              )}
+                            >
+                              {item.title}
+                            </span>
+                          </label>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={t('tasks.deleteItem')}
+                            onClick={() =>
+                              deleteChecklistMutation.mutate({ taskId: task.id, itemId: item.id })
+                            }
+                            className="h-6 w-6 opacity-60 hover:text-[var(--danger)] hover:opacity-100"
+                          >
+                            <Trash2 className="h-3 w-3" aria-hidden="true" />
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const itemTitle = draft.trim();
+                      if (!itemTitle) return;
+                      addChecklistMutation.mutate({ taskId: task.id, title: itemTitle });
+                    }}
+                    className="mt-3 ps-8"
+                  >
+                    <Input
+                      type="text"
+                      value={draft}
+                      placeholder={t('tasks.checklistPlaceholder')}
+                      className="h-8 bg-[var(--bg)] text-xs"
+                      onChange={(e) =>
+                        setChecklistDrafts((prev) => ({ ...prev, [task.id]: e.target.value }))
+                      }
+                    />
+                  </form>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

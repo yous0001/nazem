@@ -1,0 +1,27 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { validateEnvironment } from './core/config/env.validation';
+import { PrismaModule } from './core/database/prisma.module';
+import { AdminModule } from './modules/admin/admin.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { HealthModule } from './modules/health/health.module';
+import { OrganizationModule } from './modules/organization/organization.module';
+import { PreferencesModule } from './modules/preferences/preferences.module';
+import { TasksModule } from './modules/tasks/tasks.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validate: validateEnvironment,
+    }),
+    PrismaModule,
+    AuthModule,
+    AdminModule,
+    PreferencesModule,
+    OrganizationModule,
+    TasksModule,
+    HealthModule,
+  ],
+})
+export class AppModule {}

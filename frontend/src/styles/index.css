@@ -1,0 +1,172 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces — Warm alabaster canvas with layered porcelain cards */
+  --bg: #f4f5f9;
+  --surface: #ffffff;
+  --surface-subtle: #f0f2f7;
+  --surface-hover: #e7eaf2;
+  --surface-glass: rgb(255 255 255 / 0.78);
+
+  /* Borders & Rings */
+  --border: rgb(15 23 42 / 0.08);
+  --border-strong: rgb(15 23 42 / 0.16);
+  --ring: #6366f1;
+
+  /* Text */
+  --text: #0f172a;
+  --text-secondary: #334155;
+  --muted: #64748b;
+
+  /* Creative Brand Gradient Accent (Indigo -> Violet) */
+  --accent: #4f46e5;
+  --accent-2: #7c3aed;
+  --accent-hover: #4338ca;
+  --accent-soft: rgb(79 70 229 / 0.1);
+  --accent-fg: #ffffff;
+  --accent-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  --glow-a: rgb(99 102 241 / 0.14);
+  --glow-b: rgb(168 85 247 / 0.1);
+
+  /* Semantic Status */
+  --success: #059669;
+  --success-soft: rgb(5 150 105 / 0.1);
+  --warning: #d97706;
+  --warning-soft: rgb(217 119 6 / 0.12);
+  --danger: #dc2626;
+  --danger-soft: rgb(220 38 38 / 0.1);
+  --info: #2563eb;
+  --info-soft: rgb(37 99 235 / 0.1);
+
+  /* Elevation & Depth */
+  --shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.04), inset 0 1px 0 0 rgb(255 255 255 / 0.7);
+  --shadow-md: 0 10px 30px -10px rgb(15 23 42 / 0.12), 0 2px 6px -1px rgb(15 23 42 / 0.05);
+  --shadow-glow: 0 8px 24px -6px rgb(79 70 229 / 0.35);
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  /* Surfaces — Obsidian obsidian-indigo layering */
+  --bg: #08090f;
+  --surface: #11131c;
+  --surface-subtle: #171a26;
+  --surface-hover: #1e2232;
+  --surface-glass: rgb(17 19 28 / 0.72);
+
+  /* Borders & Rings */
+  --border: rgb(255 255 255 / 0.07);
+  --border-strong: rgb(255 255 255 / 0.15);
+  --ring: #818cf8;
+
+  /* Text */
+  --text: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --muted: #8b95a8;
+
+  /* Brand Gradient Accent */
+  --accent: #6366f1;
+  --accent-2: #a855f7;
+  --accent-hover: #818cf8;
+  --accent-soft: rgb(99 102 241 / 0.16);
+  --accent-fg: #ffffff;
+  --accent-gradient: linear-gradient(135deg, #6366f1 0%, #9333ea 100%);
+  --glow-a: rgb(99 102 241 / 0.22);
+  --glow-b: rgb(168 85 247 / 0.14);
+
+  /* Semantic Status */
+  --success: #34d399;
+  --success-soft: rgb(16 185 129 / 0.16);
+  --warning: #fbbf24;
+  --warning-soft: rgb(245 158 11 / 0.16);
+  --danger: #f87171;
+  --danger-soft: rgb(239 68 68 / 0.16);
+  --info: #60a5fa;
+  --info-soft: rgb(59 130 246 / 0.16);
+
+  /* Elevation & Depth */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.35), inset 0 1px 0 0 rgb(255 255 255 / 0.04);
+  --shadow-md: 0 16px 40px -12px rgb(0 0 0 / 0.65), inset 0 1px 0 0 rgb(255 255 255 / 0.05);
+  --shadow-glow: 0 10px 28px -6px rgb(99 102 241 / 0.45);
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family:
+    'Inter',
+    'IBM Plex Sans Arabic',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+[dir='rtl'] body {
+  font-family:
+    'IBM Plex Sans Arabic',
+    'Inter',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature subtle ambient aurora behind workspace & auth */
+.bg-aurora {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 65% 45% at 15% -5%, var(--glow-a), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 95% 5%, var(--glow-b), transparent 70%);
+  background-attachment: fixed;
+}
+
+.bg-grid-subtle {
+  background-image:
+    radial-gradient(ellipse 70% 50% at 50% -10%, var(--glow-a), transparent 70%),
+    radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0);
+  background-size:
+    100% 100%,
+    28px 28px;
+}
+
+.surface-glass {
+  background: var(--surface-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.btn-accent-gradient {
+  background-image: var(--accent-gradient);
+  box-shadow: var(--shadow-glow);
+}
+
+.btn-accent-gradient:hover {
+  filter: brightness(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

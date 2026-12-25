@@ -1,0 +1,267 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+enum ThemePreference {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
+enum TimeFormat {
+  H12
+  H24
+}
+
+enum TimelineDensity {
+  COMPACT
+  COMFORTABLE
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  SKIPPED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum DeadlineKind {
+  DATE
+  DATETIME
+}
+
+enum UserRole {
+  USER
+  ADMIN
+  SUPERADMIN
+}
+
+model User {
+  id              String          @id @default(uuid()) @db.Uuid
+  email           String          @unique @db.VarChar(320)
+  passwordHash    String?         @map("password_hash")
+  name            String          @db.VarChar(120)
+  role            UserRole        @default(USER)
+  isActive        Boolean         @default(true) @map("is_active")
+  avatarUrl       String?         @map("avatar_url")
+  emailVerifiedAt DateTime?       @map("email_verified_at") @db.Timestamptz(3)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sessions        Session[]
+  preferences     UserPreference?
+  spaces          Space[]
+  projects        Project[]
+  categories      Category[]
+  tags            Tag[]
+  tasks           Task[]
+
+  @@index([role])
+  @@map("users")
+}
+
+model Session {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  refreshTokenHash String    @map("refresh_token_hash")
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(3)
+  userAgent        String?   @map("user_agent") @db.VarChar(512)
+  ipAddress        String?   @map("ip_address") @db.VarChar(64)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model UserPreference {
+  id                         String          @id @default(uuid()) @db.Uuid
+  userId                     String          @unique @map("user_id") @db.Uuid
+  language                   String          @default("en") @db.VarChar(5)
+  timezone                   String          @default("UTC") @db.VarChar(64)
+  theme                      ThemePreference @default(SYSTEM)
+  accentColor                String          @default("#2563eb") @map("accent_color") @db.VarChar(16)
+  timeFormat                 TimeFormat      @default(H24) @map("time_format")
+  firstDayOfWeek             Int             @default(1) @map("first_day_of_week")
+  wakeUpTime                 String          @default("07:00") @map("wake_up_time") @db.VarChar(5)
+  bedtime                    String          @default("23:00") @db.VarChar(5)
+  defaultTaskDurationMinutes Int             @default(30) @map("default_task_duration_minutes")
+  timelineSnapMinutes        Int             @default(15) @map("timeline_snap_minutes")
+  timelineDensity            TimelineDensity @default(COMFORTABLE) @map("timeline_density")
+  focusDurationMinutes       Int             @default(25) @map("focus_duration_minutes")
+  shortBreakMinutes          Int             @default(5) @map("short_break_minutes")
+  longBreakMinutes           Int             @default(15) @map("long_break_minutes")
+  notificationsEnabled       Boolean         @default(true) @map("notifications_enabled")
+  quietHoursEnabled          Boolean         @default(false) @map("quiet_hours_enabled")
+  quietHoursStart            String          @default("22:00") @map("quiet_hours_start") @db.VarChar(5)
+  quietHoursEnd              String          @default("07:00") @map("quiet_hours_end") @db.VarChar(5)
+  createdAt                  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                  DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user                       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
+
+model Space {
+  id         String     @id @default(uuid()) @db.Uuid
+  userId     String     @map("user_id") @db.Uuid
+  name       String     @db.VarChar(100)
+  color      String?    @db.VarChar(16)
+  icon       String?    @db.VarChar(64)
+  isDefault  Boolean    @default(false) @map("is_default")
+  archivedAt DateTime?  @map("archived_at") @db.Timestamptz(3)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projects   Project[]
+  categories Category[]
+  tasks      Task[]
+
+  @@unique([userId, id])
+  @@index([userId])
+  @@map("spaces")
+}
+
+model Project {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  spaceId    String    @map("space_id") @db.Uuid
+  name       String    @db.VarChar(120)
+  color      String?   @db.VarChar(16)
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  space      Space     @relation(fields: [userId, spaceId], references: [userId, id], onDelete: Restrict)
+  tasks      Task[]
+
+  @@unique([userId, id])
+  @@index([userId, spaceId])
+  @@map("projects")
+}
+
+model Category {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  spaceId   String   @map("space_id") @db.Uuid
+  name      String   @db.VarChar(80)
+  color     String?  @db.VarChar(16)
+  icon      String?  @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  space     Space    @relation(fields: [userId, spaceId], references: [userId, id], onDelete: Cascade)
+  tasks     Task[]
+
+  @@unique([userId, id])
+  @@index([userId, spaceId])
+  @@map("categories")
+}
+
+model Tag {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  name      String    @db.VarChar(64)
+  color     String?   @db.VarChar(16)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  taskTags  TaskTag[]
+
+  @@unique([userId, id])
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("tags")
+}
+
+model Task {
+  id                       String              @id @default(uuid()) @db.Uuid
+  userId                   String              @map("user_id") @db.Uuid
+  spaceId                  String              @map("space_id") @db.Uuid
+  projectId                String?             @map("project_id") @db.Uuid
+  categoryId               String?             @map("category_id") @db.Uuid
+  title                    String              @db.VarChar(255)
+  description              String?
+  status                   TaskStatus          @default(PENDING)
+  priority                 TaskPriority        @default(MEDIUM)
+  estimatedDurationMinutes Int?                @map("estimated_duration_minutes")
+  deadlineKind             DeadlineKind?       @map("deadline_kind")
+  deadlineDate             DateTime?           @map("deadline_date") @db.Date
+  dueAt                    DateTime?           @map("due_at") @db.Timestamptz(3)
+  color                    String?             @db.VarChar(16)
+  iconType                 String?             @map("icon_type") @db.VarChar(32)
+  iconValue                String?             @map("icon_value") @db.VarChar(64)
+  completedAt              DateTime?           @map("completed_at") @db.Timestamptz(3)
+  archivedAt               DateTime?           @map("archived_at") @db.Timestamptz(3)
+  version                  Int                 @default(1)
+  createdAt                DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user                     User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  space                    Space               @relation(fields: [userId, spaceId], references: [userId, id], onDelete: Restrict)
+  project                  Project?            @relation(fields: [userId, projectId], references: [userId, id], onDelete: SetNull)
+  category                 Category?           @relation(fields: [userId, categoryId], references: [userId, id], onDelete: SetNull)
+  taskTags                 TaskTag[]
+  checklistItems           TaskChecklistItem[]
+
+  @@unique([userId, id])
+  @@index([userId, status, createdAt])
+  @@index([userId, spaceId, status])
+  @@index([userId, projectId, status])
+  @@index([userId, dueAt])
+  @@index([userId, deadlineDate])
+  @@map("tasks")
+}
+
+model TaskTag {
+  userId    String   @map("user_id") @db.Uuid
+  taskId    String   @map("task_id") @db.Uuid
+  tagId     String   @map("tag_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  task      Task     @relation(fields: [userId, taskId], references: [userId, id], onDelete: Cascade)
+  tag       Tag      @relation(fields: [userId, tagId], references: [userId, id], onDelete: Cascade)
+
+  @@id([taskId, tagId])
+  @@index([userId, tagId])
+  @@map("task_tags")
+}
+
+model TaskChecklistItem {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  taskId      String    @map("task_id") @db.Uuid
+  title       String    @db.VarChar(255)
+  isCompleted Boolean   @default(false) @map("is_completed")
+  position    Int       @default(0)
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  task        Task      @relation(fields: [userId, taskId], references: [userId, id], onDelete: Cascade)
+
+  @@index([userId, taskId, position])
+  @@map("task_checklist_items")
+}

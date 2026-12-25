@@ -1,0 +1,16 @@
+{
+  "name": "Nazem — نظم",
+  "short_name": "Nazem",
+  "description": "Personal productivity and time management platform",
+  "start_url": "/today",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "/nazem-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

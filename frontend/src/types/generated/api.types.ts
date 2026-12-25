@@ -1,0 +1,138 @@
+/**
+ * This file is the designated target for OpenAPI-generated TypeScript contracts.
+ * Do not manually edit generated output once code generation is enabled.
+ * Run `pnpm --dir backend openapi:export` to refresh backend/openapi.json.
+ */
+
+export interface HealthResponse {
+  status: string;
+  service: string;
+  timestamp: string;
+  database: 'connected' | 'disconnected' | 'unconfigured';
+}
+
+export type UserRole = 'USER' | 'ADMIN' | 'SUPERADMIN';
+
+export interface UserResponse {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  isActive: boolean;
+  avatarUrl: string | null;
+  emailVerifiedAt: string | null;
+  createdAt: string;
+}
+
+export interface AdminUserResponse {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface AdminStatsResponse {
+  totalUsers: number;
+  activeUsers: number;
+  totalTasks: number;
+  completedTasks: number;
+  roles: Record<UserRole, number>;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  user: UserResponse;
+}
+
+export type ThemePreference = 'LIGHT' | 'DARK' | 'SYSTEM';
+export type TimeFormat = 'H12' | 'H24';
+export type TimelineDensity = 'COMPACT' | 'COMFORTABLE';
+
+export interface PreferencesResponse {
+  language: string;
+  timezone: string;
+  theme: ThemePreference;
+  accentColor: string;
+  timeFormat: TimeFormat;
+  firstDayOfWeek: number;
+  wakeUpTime: string;
+  bedtime: string;
+  defaultTaskDurationMinutes: number;
+  timelineSnapMinutes: number;
+  timelineDensity: TimelineDensity;
+  focusDurationMinutes: number;
+  shortBreakMinutes: number;
+  longBreakMinutes: number;
+  notificationsEnabled: boolean;
+  quietHoursEnabled: boolean;
+  quietHoursStart: string;
+  quietHoursEnd: string;
+}
+
+export type UpdatePreferencesRequest = Partial<PreferencesResponse>;
+
+export type TaskStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'SKIPPED';
+export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+export type DeadlineKind = 'DATE' | 'DATETIME';
+
+export interface SpaceResponse {
+  id: string;
+  name: string;
+  color: string | null;
+  icon: string | null;
+  isDefault: boolean;
+  archivedAt: string | null;
+}
+
+export interface TagResponse {
+  id: string;
+  name: string;
+  color: string | null;
+}
+
+export interface ChecklistItemResponse {
+  id: string;
+  title: string;
+  isCompleted: boolean;
+  position: number;
+  completedAt: string | null;
+}
+
+export interface TaskResponse {
+  id: string;
+  spaceId: string;
+  projectId: string | null;
+  categoryId: string | null;
+  title: string;
+  description: string | null;
+  status: TaskStatus;
+  priority: TaskPriority;
+  estimatedDurationMinutes: number | null;
+  deadlineKind: DeadlineKind | null;
+  deadlineDate: string | null;
+  dueAt: string | null;
+  completedAt: string | null;
+  archivedAt: string | null;
+  version: number;
+  tags: TagResponse[];
+  checklistItems: ChecklistItemResponse[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateTaskRequest {
+  spaceId?: string;
+  title: string;
+  priority?: TaskPriority;
+  estimatedDurationMinutes?: number;
+  deadlineDate?: string;
+}
+
+export interface UpdateTaskRequest {
+  version: number;
+  title?: string;
+  status?: TaskStatus;
+  priority?: TaskPriority;
+}
