@@ -178,6 +178,17 @@ export function AuthPage({ mode }: AuthPageProps) {
                 </div>
               </FormField>
 
+              {!isRegister && (
+                <div className="flex justify-end -mt-2">
+                  <Link
+                    to="/forgot-password"
+                    className="text-xs font-medium text-[var(--accent)] hover:underline"
+                  >
+                    {t('auth.forgotPasswordLink')}
+                  </Link>
+                </div>
+              )}
+
               {error && <Alert variant="danger">{error}</Alert>}
 
               <Button type="submit" size="lg" loading={submitting} className="w-full">

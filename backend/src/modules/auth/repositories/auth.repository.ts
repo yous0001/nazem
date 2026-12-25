@@ -151,4 +151,61 @@ export class AuthRepository {
       data: { revokedAt: new Date() },
     });
   }
+
+  public async replacePasswordResetToken(
+    userId: string,
+    tokenHash: string,
+    expiresAt: Date,
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.passwordResetToken.updateMany({
+        where: { userId, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      await tx.passwordResetToken.create({
+        data: { userId, tokenHash, expiresAt },
+      });
+    });
+  }
+
+  public async consumeResetTokenAndUpdatePassword(
+    tokenHash: string,
+    passwordHash: string,
+  ): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const record = await tx.passwordResetToken.findFirst({
+        where: {
+          tokenHash,
+          usedAt: null,
+          expiresAt: { gt: new Date() },
+        },
+        select: { id: true, userId: true },
+      });
+
+      if (!record) {
+        return false;
+      }
+
+      const now = new Date();
+      const marked = await tx.passwordResetToken.updateMany({
+        where: { id: record.id, usedAt: null },
+        data: { usedAt: now },
+      });
+      if (marked.count !== 1) {
+        return false;
+      }
+
+      await tx.user.update({
+        where: { id: record.userId },
+        data: { passwordHash },
+      });
+
+      await tx.session.updateMany({
+        where: { userId: record.userId, revokedAt: null },
+        data: { revokedAt: now },
+      });
+
+      return true;
+    });
+  }
 }

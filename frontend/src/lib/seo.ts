@@ -81,6 +81,18 @@ const ROUTE_META: Record<string, RouteMeta> = {
     descriptionEn: 'Create your free Nazem account and start organizing your days.',
     descriptionAr: 'أنشئ حسابك المجاني في نظم وابدأ بتنظيم يومك.',
   },
+  '/forgot-password': {
+    titleEn: 'Forgot password — Nazem (نظم)',
+    titleAr: 'نسيت كلمة المرور — نظم',
+    descriptionEn: 'Request a secure password reset link for your Nazem account.',
+    descriptionAr: 'اطلب رابطاً آمناً لإعادة تعيين كلمة المرور لحسابك في نظم.',
+  },
+  '/reset-password': {
+    titleEn: 'Reset password — Nazem (نظم)',
+    titleAr: 'إعادة تعيين كلمة المرور — نظم',
+    descriptionEn: 'Set a new password for your Nazem account.',
+    descriptionAr: 'اختر كلمة مرور جديدة لحسابك في نظم.',
+  },
 };
 
 export function useRouteSeo(): void {

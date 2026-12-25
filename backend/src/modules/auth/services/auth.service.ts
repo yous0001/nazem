@@ -1,7 +1,9 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -10,6 +12,7 @@ import { JwtService } from '@nestjs/jwt';
 import type { UserRole } from '@prisma/client';
 import * as argon2 from 'argon2';
 import type { JwtAccessPayload, JwtRefreshPayload } from '../../../common/types/auth.types';
+import { MailService } from '../../mail/mail.service';
 import type { AuthResponseDto, UserResponseDto } from '../dto/auth-response.dto';
 import type { LoginDto } from '../dto/login.dto';
 import type { RegisterDto } from '../dto/register.dto';
@@ -28,13 +31,17 @@ export interface ClientMetadata {
 
 const ACCESS_TTL_SECONDS = 15 * 60;
 const REFRESH_TTL_SECONDS = 30 * 24 * 60 * 60;
+const RESET_TOKEN_TTL_MINUTES = 30;
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly authRepository: AuthRepository,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    private readonly mailService: MailService,
   ) {}
 
   public async register(dto: RegisterDto, meta: ClientMetadata): Promise<AuthSessionResult> {
@@ -194,6 +201,57 @@ export class AuthService {
 
   public async logout(userId: string, sessionId: string): Promise<void> {
     await this.authRepository.revokeSession(sessionId, userId);
+  }
+
+  public async requestPasswordReset(email: string): Promise<{ status: string }> {
+    const user = await this.authRepository.findUserByEmail(email);
+    if (!user || !user.isActive) {
+      return { status: 'ok' };
+    }
+
+    const rawToken = randomBytes(32).toString('base64url');
+    const tokenHash = this.hashToken(rawToken);
+    const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MINUTES * 60_000);
+
+    await this.authRepository.replacePasswordResetToken(user.id, tokenHash, expiresAt);
+
+    const webAppUrl = (
+      this.configService.get<string>('WEB_APP_URL') ?? 'http://localhost:5173'
+    ).replace(/\/+$/, '');
+    const resetUrl = `${webAppUrl}/reset-password?token=${encodeURIComponent(rawToken)}`;
+
+    try {
+      await this.mailService.sendPasswordResetEmail({
+        to: user.email,
+        name: user.name,
+        resetUrl,
+        expiresInMinutes: RESET_TOKEN_TTL_MINUTES,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Failed to send password reset email: ${error instanceof Error ? error.message : 'unknown error'}`,
+      );
+    }
+
+    return { status: 'ok' };
+  }
+
+  public async resetPassword(token: string, newPassword: string): Promise<{ status: string }> {
+    const tokenHash = this.hashToken(token);
+    const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
+    const updated = await this.authRepository.consumeResetTokenAndUpdatePassword(
+      tokenHash,
+      passwordHash,
+    );
+
+    if (!updated) {
+      throw new BadRequestException({
+        code: 'INVALID_RESET_TOKEN',
+        message: 'This password reset link is invalid or has expired.',
+      });
+    }
+
+    return { status: 'ok' };
   }
 
   public async createSessionForUser(

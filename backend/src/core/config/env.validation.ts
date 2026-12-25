@@ -82,6 +82,30 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsString()
   UPLOADS_MAX_FILE_SIZE_BYTES?: string;
+
+  @IsOptional()
+  @IsString()
+  MAIL_SERVICE?: string;
+
+  @IsOptional()
+  @IsString()
+  MAIL_HOST?: string;
+
+  @IsOptional()
+  @IsString()
+  MAIL_PORT?: string;
+
+  @IsOptional()
+  @IsString()
+  MAIL_USER?: string;
+
+  @IsOptional()
+  @IsString()
+  MAIL_PASS?: string;
+
+  @IsOptional()
+  @IsString()
+  MAIL_FROM?: string;
 }
 
 export function validateEnvironment(

@@ -1,6 +1,7 @@
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { MailService } from '../../mail/mail.service';
 import { AuthRepository } from '../repositories/auth.repository';
 import { AuthService } from '../services/auth.service';
 
@@ -9,6 +10,7 @@ describe('AuthService', () => {
     service: AuthService;
     repository: jest.Mocked<AuthRepository>;
     jwtService: jest.Mocked<JwtService>;
+    mailService: jest.Mocked<MailService>;
   } => {
     const repository = {
       findUserByEmail: jest.fn(),
@@ -18,6 +20,8 @@ describe('AuthService', () => {
       findActiveSession: jest.fn(),
       rotateSession: jest.fn(),
       revokeSession: jest.fn(),
+      replacePasswordResetToken: jest.fn(),
+      consumeResetTokenAndUpdatePassword: jest.fn(),
     } as unknown as jest.Mocked<AuthRepository>;
 
     const jwtService = {
@@ -26,15 +30,22 @@ describe('AuthService', () => {
     } as unknown as jest.Mocked<JwtService>;
 
     const configService = {
-      get: jest.fn((key: string) =>
-        key === 'JWT_ACCESS_SECRET' || key === 'JWT_REFRESH_SECRET' ? 'test-secret' : undefined,
-      ),
+      get: jest.fn((key: string) => {
+        if (key === 'JWT_ACCESS_SECRET' || key === 'JWT_REFRESH_SECRET') return 'test-secret';
+        if (key === 'WEB_APP_URL') return 'https://nazem.vercel.app';
+        return undefined;
+      }),
     } as unknown as ConfigService;
 
+    const mailService = {
+      sendPasswordResetEmail: jest.fn().mockResolvedValue(undefined),
+    } as unknown as jest.Mocked<MailService>;
+
     return {
-      service: new AuthService(repository, jwtService, configService),
+      service: new AuthService(repository, jwtService, configService, mailService),
       repository,
       jwtService,
+      mailService,
     };
   };
 
@@ -80,5 +91,46 @@ describe('AuthService', () => {
   it('rejects refresh when token is missing', async () => {
     const { service } = createService();
     await expect(service.refresh(undefined)).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('returns ok silently when requesting reset for unknown email', async () => {
+    const { service, repository, mailService } = createService();
+    repository.findUserByEmail.mockResolvedValue(null);
+
+    const res = await service.requestPasswordReset('ghost@example.com');
+    expect(res).toEqual({ status: 'ok' });
+    expect(repository.replacePasswordResetToken).not.toHaveBeenCalled();
+    expect(mailService.sendPasswordResetEmail).not.toHaveBeenCalled();
+  });
+
+  it('stores hashed reset token and sends email for active user', async () => {
+    const { service, repository, mailService } = createService();
+    repository.findUserByEmail.mockResolvedValue({
+      id: 'user-1',
+      email: 'yousef@example.com',
+      name: 'Yousef',
+      isActive: true,
+    } as never);
+    repository.replacePasswordResetToken.mockResolvedValue(undefined);
+
+    const res = await service.requestPasswordReset('yousef@example.com');
+    expect(res).toEqual({ status: 'ok' });
+    expect(repository.replacePasswordResetToken).toHaveBeenCalledTimes(1);
+    expect(mailService.sendPasswordResetEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'yousef@example.com',
+        name: 'Yousef',
+        resetUrl: expect.stringContaining('https://nazem.vercel.app/reset-password?token='),
+      }),
+    );
+  });
+
+  it('rejects invalid or expired reset token with BadRequestException', async () => {
+    const { service, repository } = createService();
+    repository.consumeResetTokenAndUpdatePassword.mockResolvedValue(false);
+
+    await expect(service.resetPassword('expired-token-value-12345', 'NewPassword123!')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 });

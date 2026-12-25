@@ -17,6 +17,7 @@ import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import type { AuthenticatedUser } from '../../../common/types/auth.types';
 import { AuthResponseDto, MessageResponseDto, UserResponseDto } from '../dto/auth-response.dto';
 import { LoginDto } from '../dto/login.dto';
+import { ForgotPasswordDto, ResetPasswordDto } from '../dto/password-reset.dto';
 import { RefreshDto } from '../dto/refresh.dto';
 import { RegisterDto } from '../dto/register.dto';
 import { AuthService } from '../services/auth.service';
@@ -124,6 +125,22 @@ export class AuthController {
       }
       throw error;
     }
+  }
+
+  @Post('forgot-password')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Request a password reset email' })
+  @ApiOkResponse({ type: MessageResponseDto })
+  public forgotPassword(@Body() dto: ForgotPasswordDto): Promise<MessageResponseDto> {
+    return this.authService.requestPasswordReset(dto.email);
+  }
+
+  @Post('reset-password')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Reset password using a valid reset token' })
+  @ApiOkResponse({ type: MessageResponseDto })
+  public resetPassword(@Body() dto: ResetPasswordDto): Promise<MessageResponseDto> {
+    return this.authService.resetPassword(dto.token, dto.newPassword);
   }
 
   @Post('logout')
