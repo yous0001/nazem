@@ -513,7 +513,7 @@ export function DayTimelineCanvas({
                         'flex shrink-0 items-center gap-0.5 rounded-xl border border-[var(--border)] bg-[var(--surface)]/90 p-0.5 shadow-sm backdrop-blur-sm transition-opacity',
                         isDragging
                           ? 'opacity-0'
-                          : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100',
+                          : 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100',
                       )}
                     >
                       <Button

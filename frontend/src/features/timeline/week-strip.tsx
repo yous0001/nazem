@@ -15,18 +15,18 @@ export function WeekStrip({ days, selectedDate, todayKey, onSelectDate }: WeekSt
   const { t } = useTranslation();
 
   return (
-    <div className="surface-glass flex items-center gap-1.5 rounded-2xl border border-[var(--border)] p-2 shadow-[var(--shadow-sm)]">
+    <div className="surface-glass flex items-center gap-1 rounded-2xl border border-[var(--border)] p-1.5 shadow-[var(--shadow-sm)] sm:gap-1.5 sm:p-2">
       <Button
         variant="ghost"
         size="icon"
-        className="h-9 w-8 shrink-0"
+        className="h-9 w-7 shrink-0 sm:w-8"
         aria-label={t('timeline.prevWeek')}
         onClick={() => onSelectDate(shiftDateKey(selectedDate, -7))}
       >
         <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
       </Button>
 
-      <div className="grid flex-1 grid-cols-7 gap-1">
+      <div className="grid min-w-0 flex-1 grid-cols-7 gap-0.5 sm:gap-1">
         {days.map((day) => {
           const isSelected = day.dateKey === selectedDate;
           const isToday = day.dateKey === todayKey;
@@ -37,7 +37,7 @@ export function WeekStrip({ days, selectedDate, todayKey, onSelectDate }: WeekSt
               type="button"
               onClick={() => onSelectDate(day.dateKey)}
               className={cn(
-                'flex cursor-pointer flex-col items-center justify-center rounded-xl py-2 transition-all duration-150',
+                'flex min-w-0 cursor-pointer flex-col items-center justify-center rounded-xl py-1.5 transition-all duration-150 sm:py-2',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
                 isSelected
                   ? 'btn-accent-gradient text-white'
@@ -74,7 +74,7 @@ export function WeekStrip({ days, selectedDate, todayKey, onSelectDate }: WeekSt
       <Button
         variant="ghost"
         size="icon"
-        className="h-9 w-8 shrink-0"
+        className="h-9 w-7 shrink-0 sm:w-8"
         aria-label={t('timeline.nextWeek')}
         onClick={() => onSelectDate(shiftDateKey(selectedDate, 7))}
       >

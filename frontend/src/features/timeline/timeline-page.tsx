@@ -428,7 +428,7 @@ export function TimelinePage() {
 
       {/* Split View: Full Always-Drawn Day Timeline + Always-Open Side Composer Panel */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-7 xl:col-span-8">
+        <div className="order-2 min-w-0 lg:order-1 lg:col-span-7 xl:col-span-8">
           {blocksQuery.isLoading ? (
             <div className="space-y-3">
               <Skeleton className="h-24 w-full rounded-2xl" />
@@ -462,7 +462,7 @@ export function TimelinePage() {
           )}
         </div>
 
-        <aside className="lg:col-span-5 xl:col-span-4">
+        <aside className="order-1 min-w-0 lg:order-2 lg:col-span-5 xl:col-span-4">
           <TimelineSidePanel
             suggestedStart={suggestedStart}
             defaultDuration={defaultDuration}

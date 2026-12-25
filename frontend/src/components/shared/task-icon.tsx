@@ -56,7 +56,7 @@ export function TaskIconPicker({ value, color, onChange, className }: TaskIconPi
     >
       {/* Search & Clear */}
       <div className="flex items-center gap-1.5">
-        <div className="relative flex-1">
+        <div className="relative flex-1 min-w-0">
           <Search
             className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]"
             aria-hidden="true"
@@ -67,7 +67,7 @@ export function TaskIconPicker({ value, color, onChange, className }: TaskIconPi
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search icons..."
             aria-label="Search icons"
-            className="h-7 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] pe-2 ps-8 text-xs text-[var(--text)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
+            className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] pe-2 ps-8 text-xs text-[var(--text)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none sm:h-8"
           />
         </div>
         {value && (
@@ -76,7 +76,7 @@ export function TaskIconPicker({ value, color, onChange, className }: TaskIconPi
             onClick={() => onChange(null)}
             title="Clear icon"
             aria-label="Clear icon"
-            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--danger)] hover:text-[var(--danger)]"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--danger)] hover:text-[var(--danger)] sm:h-8 sm:w-8"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -84,14 +84,14 @@ export function TaskIconPicker({ value, color, onChange, className }: TaskIconPi
       </div>
 
       {/* Category tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
+      <div className="-mx-0.5 flex items-center gap-1 overflow-x-auto px-0.5 pb-0.5 [scrollbar-width:none]">
         {TASK_ICON_CATEGORIES.map((cat) => (
           <button
             key={cat.id}
             type="button"
             onClick={() => setCategory(cat.id)}
             className={cn(
-              'shrink-0 cursor-pointer rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors',
+              'shrink-0 cursor-pointer whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors sm:px-2 sm:py-0.5 sm:text-[10px]',
               category === cat.id
                 ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
                 : 'text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]',
@@ -103,7 +103,7 @@ export function TaskIconPicker({ value, color, onChange, className }: TaskIconPi
       </div>
 
       {/* Vibrant Colorful Icon Grid */}
-      <div className="grid max-h-40 grid-cols-7 gap-1.5 overflow-y-auto pe-0.5 sm:grid-cols-8">
+      <div className="grid max-h-48 grid-cols-6 gap-1.5 overflow-y-auto pe-0.5 sm:max-h-44 sm:grid-cols-8">
         {filtered.map(({ id, label, color: iconColor, Icon }) => {
           const selected = value === id;
           const activeColor = selected && color ? color : iconColor;
@@ -122,10 +122,10 @@ export function TaskIconPicker({ value, color, onChange, className }: TaskIconPi
                 boxShadow: selected ? `0 0 0 2px ${activeColor}44` : undefined,
               }}
               className={cn(
-                'flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border transition-all duration-150 hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
+                'flex aspect-square w-full min-h-9 min-w-0 cursor-pointer items-center justify-center rounded-xl border transition-all duration-150 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] sm:min-h-8',
               )}
             >
-              <Icon className="h-4 w-4" aria-hidden="true" />
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
             </button>
           );
         })}
