@@ -269,13 +269,16 @@ export function TimelinePage() {
     });
   };
 
-  const resizeBlockEnd = (block: TimeBlockResponse, deltaMinutes: number): void => {
-    if (!block.startAt || !block.endAt) return;
-    const minEnd = new Date(block.startAt).getTime() + 15 * 60_000;
-    const nextEnd = Math.max(minEnd, new Date(block.endAt).getTime() + deltaMinutes * 60_000);
+  const handleMoveOrResize = (
+    block: TimeBlockResponse,
+    nextStartMin: number,
+    nextEndMin: number,
+  ): void => {
+    const startIso = buildIsoForLocalDateTime(dateKey, minutesToHHMM(nextStartMin));
+    const endIso = buildIsoForLocalDateTime(dateKey, minutesToHHMM(nextEndMin));
     updateBlockMutation.mutate({
       id: block.id,
-      data: { version: block.version, endAt: new Date(nextEnd).toISOString() },
+      data: { version: block.version, startAt: startIso, endAt: endIso },
     });
   };
 
@@ -428,7 +431,7 @@ export function TimelinePage() {
               selectedStart={suggestedStart}
               onSelectSlot={(hhmm) => setSelectedStart(hhmm)}
               onToggleComplete={toggleBlockTask}
-              onResizeEnd={resizeBlockEnd}
+              onMoveOrResize={handleMoveOrResize}
               onDuplicateToday={(b) =>
                 duplicateMutation.mutate({ id: b.id, payload: { cloneTask: true } })
               }
