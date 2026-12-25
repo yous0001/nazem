@@ -10,9 +10,9 @@ export interface BrandLogoProps {
 }
 
 const IMAGE_SIZE: Record<NonNullable<BrandLogoProps['size']>, string> = {
-  sm: 'h-9 w-9 rounded-xl',
-  md: 'h-12 w-12 rounded-2xl',
-  lg: 'h-20 w-20 rounded-3xl',
+  sm: 'h-9 w-9',
+  md: 'h-11 w-11',
+  lg: 'h-20 w-20',
 };
 
 export function BrandLogo({
@@ -27,8 +27,8 @@ export function BrandLogo({
   return (
     <div
       className={cn(
-        'flex items-center gap-3',
-        centered && 'flex-col text-center',
+        'group flex items-center gap-2.5',
+        centered && 'flex-col gap-3 text-center',
         iconOnly && 'justify-center',
         className,
       )}
@@ -37,7 +37,7 @@ export function BrandLogo({
         src="/nazem-logo.png"
         alt={t('appName')}
         className={cn(
-          'shrink-0 object-contain shadow-[var(--shadow-sm)] ring-1 ring-[var(--border)]',
+          'shrink-0 object-contain drop-shadow-[0_4px_12px_rgba(124,58,237,0.28)] transition-transform duration-200 group-hover:scale-105',
           IMAGE_SIZE[size],
         )}
       />
