@@ -36,6 +36,9 @@ Before implementing any feature or changing any file in this repository, follow 
 - **Concurrency & Idempotency**: Use optimistic concurrency (`version` field, HTTP `409`) and transactions for atomic multi-step changes.
 - **Timezones**: Use `timestamptz` for absolute times, `date` for all-day dates, and IANA timezone IDs. Never rely on server local time.
 - **Domain Separation**: Keep Tasks, Time Blocks, Time Entries, and Focus Sessions as separate relational models.
+- **Auth & Token Storage**: Keep refresh tokens in `HttpOnly; SameSite=Lax` cookies (SHA-256 hashed in PostgreSQL `sessions` with rotation) and short-lived access tokens **in memory only** (never `localStorage`). Enforce RBAC (`USER`/`ADMIN`/`SUPERADMIN`) strictly server-side.
+- **Logging Hygiene**: Never log `authorization`, `cookie`, `set-cookie`, or full header dumps. Use `pino-http` with `debug` for `2xx`/`3xx`, `warn` for `4xx`, and `error` for `5xx` (default `LOG_LEVEL=warn`).
+- **UI Components**: Reuse base components from `frontend/src/components/ui/` (including custom `TimePicker`, `DurationPicker`, enhanced `Select`) and `frontend/src/components/shared/`; avoid raw native time inputs.
 - **Documentation**: Keep `docs/` in sync when architectural, schema, API, or deployment decisions change.
 
 See detailed rules in [docs/rules/](./docs/rules/).
