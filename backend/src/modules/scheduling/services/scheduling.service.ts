@@ -1,0 +1,198 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import type { TimeBlockKind } from '@prisma/client';
+import type {
+  CreateTimeBlockDto,
+  QueryTimeBlocksDto,
+  TimeBlockResponseDto,
+  UpdateTimeBlockDto,
+} from '../dto/time-block.dto';
+import { SchedulingRepository, type TimeBlockWithTask } from '../repositories/scheduling.repository';
+
+function computeOverlapIds(blocks: TimeBlockWithTask[]): Set<string> {
+  const timed = blocks.filter(
+    (b): b is TimeBlockWithTask & { startAt: Date; endAt: Date } =>
+      b.kind === 'TIMED' && b.startAt !== null && b.endAt !== null,
+  );
+  const overlapping = new Set<string>();
+
+  for (let i = 0; i < timed.length; i += 1) {
+    for (let j = i + 1; j < timed.length; j += 1) {
+      const a = timed[i];
+      const b = timed[j];
+      if (a.startAt < b.endAt && a.endAt > b.startAt) {
+        overlapping.add(a.id);
+        overlapping.add(b.id);
+      }
+    }
+  }
+
+  return overlapping;
+}
+
+function toResponse(block: TimeBlockWithTask, overlappingIds: Set<string>): TimeBlockResponseDto {
+  return {
+    id: block.id,
+    taskId: block.taskId,
+    kind: block.kind,
+    startAt: block.startAt ? block.startAt.toISOString() : null,
+    endAt: block.endAt ? block.endAt.toISOString() : null,
+    localDate: block.localDate ? block.localDate.toISOString().slice(0, 10) : null,
+    timezone: block.timezone,
+    version: block.version,
+    hasOverlap: overlappingIds.has(block.id),
+    task: block.task,
+    createdAt: block.createdAt.toISOString(),
+    updatedAt: block.updatedAt.toISOString(),
+  };
+}
+
+@Injectable()
+export class SchedulingService {
+  constructor(private readonly repository: SchedulingRepository) {}
+
+  public async listBlocks(
+    userId: string,
+    query: QueryTimeBlocksDto,
+  ): Promise<TimeBlockResponseDto[]> {
+    const blocks = await this.repository.listBlocks(userId, query);
+    const overlappingIds = computeOverlapIds(blocks);
+    return blocks.map((b) => toResponse(b, overlappingIds));
+  }
+
+  public async createBlock(
+    userId: string,
+    dto: CreateTimeBlockDto,
+  ): Promise<TimeBlockResponseDto> {
+    const task = await this.repository.findOwnedTask(userId, dto.taskId);
+    if (!task) {
+      throw new NotFoundException({ code: 'TASK_NOT_FOUND', message: 'Task not found.' });
+    }
+
+    this.validateKindPayload(dto.kind, dto.startAt, dto.endAt, dto.localDate);
+
+    const created = await this.repository.createBlock({
+      userId,
+      taskId: dto.taskId,
+      kind: dto.kind,
+      startAt: dto.kind === 'TIMED' && dto.startAt ? new Date(dto.startAt) : null,
+      endAt: dto.kind === 'TIMED' && dto.endAt ? new Date(dto.endAt) : null,
+      localDate:
+        dto.kind === 'ALL_DAY' && dto.localDate ? new Date(`${dto.localDate}T00:00:00.000Z`) : null,
+      timezone: dto.timezone,
+    });
+
+    return toResponse(created, new Set());
+  }
+
+  public async updateBlock(
+    userId: string,
+    blockId: string,
+    dto: UpdateTimeBlockDto,
+  ): Promise<TimeBlockResponseDto> {
+    const existing = await this.repository.findOwnedBlock(userId, blockId);
+    if (!existing) {
+      throw new NotFoundException({
+        code: 'TIME_BLOCK_NOT_FOUND',
+        message: 'Time block not found.',
+      });
+    }
+
+    const nextKind = dto.kind ?? existing.kind;
+    const nextStart =
+      dto.startAt !== undefined
+        ? dto.startAt
+        : existing.startAt
+          ? existing.startAt.toISOString()
+          : undefined;
+    const nextEnd =
+      dto.endAt !== undefined ? dto.endAt : existing.endAt ? existing.endAt.toISOString() : undefined;
+    const nextLocalDate =
+      dto.localDate !== undefined
+        ? dto.localDate
+        : existing.localDate
+          ? existing.localDate.toISOString().slice(0, 10)
+          : undefined;
+
+    this.validateKindPayload(nextKind, nextStart, nextEnd, nextLocalDate);
+
+    const outcome = await this.repository.updateBlockWithVersion(userId, blockId, dto.version, {
+      kind: nextKind,
+      startAt: nextKind === 'TIMED' && nextStart ? new Date(nextStart) : null,
+      endAt: nextKind === 'TIMED' && nextEnd ? new Date(nextEnd) : null,
+      localDate:
+        nextKind === 'ALL_DAY' && nextLocalDate
+          ? new Date(`${nextLocalDate}T00:00:00.000Z`)
+          : null,
+      timezone: dto.timezone ?? existing.timezone,
+    });
+
+    if (outcome === 'not_found') {
+      throw new NotFoundException({
+        code: 'TIME_BLOCK_NOT_FOUND',
+        message: 'Time block not found.',
+      });
+    }
+    if (outcome === 'conflict') {
+      throw new ConflictException({
+        code: 'TIME_BLOCK_VERSION_CONFLICT',
+        message: 'Time block was modified elsewhere. Please refresh and retry.',
+      });
+    }
+
+    const updated = await this.repository.findOwnedBlock(userId, blockId);
+    if (!updated) {
+      throw new NotFoundException({
+        code: 'TIME_BLOCK_NOT_FOUND',
+        message: 'Time block not found.',
+      });
+    }
+
+    return toResponse(updated, new Set());
+  }
+
+  public async deleteBlock(userId: string, blockId: string): Promise<{ status: string }> {
+    const deleted = await this.repository.deleteBlock(userId, blockId);
+    if (!deleted) {
+      throw new NotFoundException({
+        code: 'TIME_BLOCK_NOT_FOUND',
+        message: 'Time block not found.',
+      });
+    }
+    return { status: 'ok' };
+  }
+
+  private validateKindPayload(
+    kind: TimeBlockKind,
+    startAt?: string | null,
+    endAt?: string | null,
+    localDate?: string | null,
+  ): void {
+    if (kind === 'TIMED') {
+      if (!startAt || !endAt || localDate) {
+        throw new BadRequestException({
+          code: 'INVALID_TIMED_BLOCK',
+          message: 'Timed blocks require startAt and endAt, and must not include localDate.',
+        });
+      }
+      if (new Date(endAt).getTime() <= new Date(startAt).getTime()) {
+        throw new BadRequestException({
+          code: 'INVALID_TIME_RANGE',
+          message: 'endAt must be after startAt.',
+        });
+      }
+      return;
+    }
+
+    if (!localDate || startAt || endAt) {
+      throw new BadRequestException({
+        code: 'INVALID_ALL_DAY_BLOCK',
+        message: 'All-day blocks require localDate and must not include startAt or endAt.',
+      });
+    }
+  }
+}

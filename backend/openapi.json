@@ -65,6 +65,36 @@
         ]
       }
     },
+    "/api/v1/auth/google": {
+      "get": {
+        "operationId": "AuthController_googleLogin",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Redirect to Google OAuth 2.0 consent screen",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/google/callback": {
+      "get": {
+        "operationId": "AuthController_googleCallback",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Handle Google OAuth 2.0 callback and establish session",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/auth/refresh": {
       "post": {
         "operationId": "AuthController_refresh",
@@ -1115,6 +1145,172 @@
         ]
       }
     },
+    "/api/v1/time-blocks": {
+      "get": {
+        "operationId": "SchedulingController_listBlocks",
+        "parameters": [
+          {
+            "name": "startAt",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2026-12-26T00:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endAt",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2026-12-27T00:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "localDate",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2026-12-26",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TimeBlockResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List scheduled time blocks for a date range or local date",
+        "tags": [
+          "Scheduling"
+        ]
+      },
+      "post": {
+        "operationId": "SchedulingController_createBlock",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTimeBlockDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeBlockResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Schedule a task as a timed or all-day block",
+        "tags": [
+          "Scheduling"
+        ]
+      }
+    },
+    "/api/v1/time-blocks/{id}": {
+      "patch": {
+        "operationId": "SchedulingController_updateBlock",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTimeBlockDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeBlockResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a time block with optimistic concurrency (version)",
+        "tags": [
+          "Scheduling"
+        ]
+      },
+      "delete": {
+        "operationId": "SchedulingController_deleteBlock",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Unschedule a time block without deleting its task",
+        "tags": [
+          "Scheduling"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "HealthController_getHealth",
@@ -2124,6 +2320,182 @@
             "minimum": 0
           }
         }
+      },
+      "TimeBlockTaskSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "IN_PROGRESS",
+              "COMPLETED",
+              "SKIPPED"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "MEDIUM",
+              "HIGH",
+              "URGENT"
+            ]
+          },
+          "color": {
+            "type": "object",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "priority",
+          "version"
+        ]
+      },
+      "TimeBlockResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TIMED",
+              "ALL_DAY"
+            ]
+          },
+          "startAt": {
+            "type": "object",
+            "nullable": true
+          },
+          "endAt": {
+            "type": "object",
+            "nullable": true
+          },
+          "localDate": {
+            "type": "object",
+            "nullable": true
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "hasOverlap": {
+            "type": "boolean"
+          },
+          "task": {
+            "$ref": "#/components/schemas/TimeBlockTaskSummaryDto"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "taskId",
+          "kind",
+          "timezone",
+          "version",
+          "hasOverlap",
+          "task",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateTimeBlockDto": {
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TIMED",
+              "ALL_DAY"
+            ]
+          },
+          "startAt": {
+            "type": "string",
+            "example": "2026-12-26T09:00:00.000Z"
+          },
+          "endAt": {
+            "type": "string",
+            "example": "2026-12-26T10:00:00.000Z"
+          },
+          "localDate": {
+            "type": "string",
+            "example": "2026-12-26"
+          },
+          "timezone": {
+            "type": "string",
+            "example": "Africa/Cairo"
+          }
+        },
+        "required": [
+          "taskId",
+          "kind",
+          "timezone"
+        ]
+      },
+      "UpdateTimeBlockDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TIMED",
+              "ALL_DAY"
+            ]
+          },
+          "startAt": {
+            "type": "object",
+            "nullable": true
+          },
+          "endAt": {
+            "type": "object",
+            "nullable": true
+          },
+          "localDate": {
+            "type": "object",
+            "nullable": true
+          },
+          "timezone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ]
       },
       "HealthResponseDto": {
         "type": "object",

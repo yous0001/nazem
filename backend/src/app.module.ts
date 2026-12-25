@@ -7,6 +7,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
 import { OrganizationModule } from './modules/organization/organization.module';
 import { PreferencesModule } from './modules/preferences/preferences.module';
+import { SchedulingModule } from './modules/scheduling/scheduling.module';
 import { TasksModule } from './modules/tasks/tasks.module';
 
 @Module({
@@ -21,6 +22,7 @@ import { TasksModule } from './modules/tasks/tasks.module';
     PreferencesModule,
     OrganizationModule,
     TasksModule,
+    SchedulingModule,
     HealthModule,
   ],
 })

@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added — Phase 04 (Daily Timeline — First Usable Nazem MVP)
+- Prisma `TimeBlock` model (`TIMED` / `ALL_DAY`) and Neon PostgreSQL migration (`20261225221000_add_time_blocks`) with `CHECK` constraints, composite FK to `tasks(user_id, id)`, and allowed overlaps.
+- Backend `SchedulingModule` (`/api/v1/time-blocks`: list with overlap detection, create, optimistic concurrency PATCH returning HTTP `409 TIME_BLOCK_VERSION_CONFLICT`, delete without removing the task) + unit tests (`scheduling.service.spec.ts`).
+- Frontend interactive Daily Timeline (`/today` and `/day/:date`): date navigation, all-day strip, hourly grid respecting wake/bedtime preferences, current-time indicator line, side-by-side overlapping blocks with warning badges, `+15m`/`-15m` resizing, inline `ScheduleComposer` (create & schedule or pick existing task), and unscheduled tasks panel + `timeline-utils.spec.ts`.
+
 ### Added — Phase 03 (Task Management)
 - Prisma models and Neon PostgreSQL migration (`20261225213000_add_task_management`): `spaces`, `projects`, `categories`, `tags`, `tasks`, `task_tags`, `task_checklist_items` with composite ownership foreign keys, PG 15+ column-scoped `ON DELETE SET NULL`, and `tasks_version_positive_check`.
 - Backend `OrganizationModule` (`spaces`, `projects`, `categories`, `tags` with automatic default `Personal` space).

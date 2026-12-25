@@ -1,0 +1,112 @@
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { SchedulingRepository } from '../repositories/scheduling.repository';
+import { SchedulingService } from '../services/scheduling.service';
+
+describe('SchedulingService', () => {
+  const createService = (): {
+    service: SchedulingService;
+    repository: jest.Mocked<SchedulingRepository>;
+  } => {
+    const repository = {
+      findOwnedTask: jest.fn(),
+      findOwnedBlock: jest.fn(),
+      listBlocks: jest.fn(),
+      createBlock: jest.fn(),
+      updateBlockWithVersion: jest.fn(),
+      deleteBlock: jest.fn(),
+    } as unknown as jest.Mocked<SchedulingRepository>;
+
+    return { service: new SchedulingService(repository), repository };
+  };
+
+  it('flags overlapping timed blocks without rejecting them', async () => {
+    const { service, repository } = createService();
+    const base = {
+      userId: 'u1',
+      taskId: 't1',
+      kind: 'TIMED' as const,
+      localDate: null,
+      timezone: 'UTC',
+      version: 1,
+      createdAt: new Date('2026-12-26T00:00:00.000Z'),
+      updatedAt: new Date('2026-12-26T00:00:00.000Z'),
+      task: {
+        id: 't1',
+        title: 'Task',
+        status: 'PENDING' as const,
+        priority: 'MEDIUM' as const,
+        color: null,
+        version: 1,
+      },
+    };
+    repository.listBlocks.mockResolvedValue([
+      { ...base, id: 'b1', startAt: new Date('2026-12-26T09:00:00Z'), endAt: new Date('2026-12-26T10:30:00Z') },
+      { ...base, id: 'b2', startAt: new Date('2026-12-26T10:00:00Z'), endAt: new Date('2026-12-26T11:00:00Z') },
+      { ...base, id: 'b3', startAt: new Date('2026-12-26T12:00:00Z'), endAt: new Date('2026-12-26T13:00:00Z') },
+    ]);
+
+    const result = await service.listBlocks('u1', {});
+    expect(result.find((b) => b.id === 'b1')?.hasOverlap).toBe(true);
+    expect(result.find((b) => b.id === 'b2')?.hasOverlap).toBe(true);
+    expect(result.find((b) => b.id === 'b3')?.hasOverlap).toBe(false);
+  });
+
+  it('rejects TIMED block when endAt is not after startAt', async () => {
+    const { service, repository } = createService();
+    repository.findOwnedTask.mockResolvedValue({ id: 't1' });
+
+    await expect(
+      service.createBlock('u1', {
+        taskId: 't1',
+        kind: 'TIMED',
+        startAt: '2026-12-26T10:00:00Z',
+        endAt: '2026-12-26T09:00:00Z',
+        timezone: 'UTC',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('throws ConflictException (409) when block version is stale', async () => {
+    const { service, repository } = createService();
+    repository.findOwnedBlock.mockResolvedValue({
+      id: 'b1',
+      userId: 'u1',
+      taskId: 't1',
+      kind: 'ALL_DAY',
+      startAt: null,
+      endAt: null,
+      localDate: new Date('2026-12-26T00:00:00Z'),
+      timezone: 'UTC',
+      version: 2,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      task: {
+        id: 't1',
+        title: 'Task',
+        status: 'PENDING',
+        priority: 'LOW',
+        color: null,
+        version: 1,
+      },
+    });
+    repository.updateBlockWithVersion.mockResolvedValue('conflict');
+
+    await expect(
+      service.updateBlock('u1', 'b1', { version: 1, localDate: '2026-12-27' }),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('throws NotFoundException when scheduling another user or missing task', async () => {
+    const { service, repository } = createService();
+    repository.findOwnedTask.mockResolvedValue(null);
+
+    await expect(
+      service.createBlock('u1', {
+        taskId: 'missing',
+        kind: 'ALL_DAY',
+        localDate: '2026-12-26',
+        timezone: 'UTC',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+});

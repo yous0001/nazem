@@ -3,6 +3,7 @@ import { AdminPage } from '../../features/admin/admin-page';
 import { AuthPage } from '../../features/auth/auth-page';
 import { SettingsPage } from '../../features/settings/settings-page';
 import { TasksPage } from '../../features/tasks/tasks-page';
+import { TimelinePage } from '../../features/timeline/timeline-page';
 import { AppShell } from '../../layouts/app-shell';
 import { PlaceholderPage } from '../../pages/placeholder-page';
 
@@ -13,8 +14,8 @@ export function AppRouter() {
       <Route path="/register" element={<AuthPage mode="register" />} />
       <Route element={<AppShell />}>
         <Route index element={<Navigate to="/today" replace />} />
-        <Route path="/today" element={<PlaceholderPage titleKey="nav.today" />} />
-        <Route path="/day/:date" element={<PlaceholderPage titleKey="nav.today" />} />
+        <Route path="/today" element={<TimelinePage />} />
+        <Route path="/day/:date" element={<TimelinePage />} />
         <Route path="/inbox" element={<TasksPage mode="inbox" />} />
         <Route path="/tasks" element={<TasksPage mode="tasks" />} />
         <Route path="/calendar" element={<PlaceholderPage titleKey="nav.calendar" />} />

@@ -136,3 +136,47 @@ export interface UpdateTaskRequest {
   status?: TaskStatus;
   priority?: TaskPriority;
 }
+
+export type TimeBlockKind = 'TIMED' | 'ALL_DAY';
+
+export interface TimeBlockTaskSummary {
+  id: string;
+  title: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  color: string | null;
+  version: number;
+}
+
+export interface TimeBlockResponse {
+  id: string;
+  taskId: string;
+  kind: TimeBlockKind;
+  startAt: string | null;
+  endAt: string | null;
+  localDate: string | null;
+  timezone: string;
+  version: number;
+  hasOverlap: boolean;
+  task: TimeBlockTaskSummary;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateTimeBlockRequest {
+  taskId: string;
+  kind: TimeBlockKind;
+  startAt?: string;
+  endAt?: string;
+  localDate?: string;
+  timezone: string;
+}
+
+export interface UpdateTimeBlockRequest {
+  version: number;
+  kind?: TimeBlockKind;
+  startAt?: string | null;
+  endAt?: string | null;
+  localDate?: string | null;
+  timezone?: string;
+}

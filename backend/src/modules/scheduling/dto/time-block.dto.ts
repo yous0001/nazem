@@ -1,0 +1,109 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { TaskPriority, TaskStatus, TimeBlockKind } from '@prisma/client';
+import { IsDateString, IsEnum, IsInt, IsOptional, IsString, IsUUID, Matches, MaxLength, Min } from 'class-validator';
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+export class QueryTimeBlocksDto {
+  @ApiPropertyOptional({ example: '2026-12-26T00:00:00.000Z' })
+  @IsOptional()
+  @IsDateString()
+  startAt?: string;
+
+  @ApiPropertyOptional({ example: '2026-12-27T00:00:00.000Z' })
+  @IsOptional()
+  @IsDateString()
+  endAt?: string;
+
+  @ApiPropertyOptional({ example: '2026-12-26' })
+  @IsOptional()
+  @Matches(DATE_ONLY)
+  localDate?: string;
+}
+
+export class CreateTimeBlockDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  taskId!: string;
+
+  @ApiProperty({ enum: TimeBlockKind })
+  @IsEnum(TimeBlockKind)
+  kind!: TimeBlockKind;
+
+  @ApiPropertyOptional({ example: '2026-12-26T09:00:00.000Z' })
+  @IsOptional()
+  @IsDateString()
+  startAt?: string;
+
+  @ApiPropertyOptional({ example: '2026-12-26T10:00:00.000Z' })
+  @IsOptional()
+  @IsDateString()
+  endAt?: string;
+
+  @ApiPropertyOptional({ example: '2026-12-26' })
+  @IsOptional()
+  @Matches(DATE_ONLY)
+  localDate?: string;
+
+  @ApiProperty({ example: 'Africa/Cairo' })
+  @IsString()
+  @MaxLength(64)
+  timezone!: string;
+}
+
+export class UpdateTimeBlockDto {
+  @ApiProperty({ minimum: 1 })
+  @IsInt()
+  @Min(1)
+  version!: number;
+
+  @ApiPropertyOptional({ enum: TimeBlockKind })
+  @IsOptional()
+  @IsEnum(TimeBlockKind)
+  kind?: TimeBlockKind;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsDateString()
+  startAt?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsDateString()
+  endAt?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Matches(DATE_ONLY)
+  localDate?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  timezone?: string;
+}
+
+export class TimeBlockTaskSummaryDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() title!: string;
+  @ApiProperty({ enum: TaskStatus }) status!: TaskStatus;
+  @ApiProperty({ enum: TaskPriority }) priority!: TaskPriority;
+  @ApiPropertyOptional({ nullable: true }) color!: string | null;
+  @ApiProperty() version!: number;
+}
+
+export class TimeBlockResponseDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) taskId!: string;
+  @ApiProperty({ enum: TimeBlockKind }) kind!: TimeBlockKind;
+  @ApiPropertyOptional({ nullable: true }) startAt!: string | null;
+  @ApiPropertyOptional({ nullable: true }) endAt!: string | null;
+  @ApiPropertyOptional({ nullable: true }) localDate!: string | null;
+  @ApiProperty() timezone!: string;
+  @ApiProperty() version!: number;
+  @ApiProperty() hasOverlap!: boolean;
+  @ApiProperty({ type: TimeBlockTaskSummaryDto }) task!: TimeBlockTaskSummaryDto;
+  @ApiProperty() createdAt!: string;
+  @ApiProperty() updatedAt!: string;
+}

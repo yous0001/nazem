@@ -49,6 +49,11 @@ enum UserRole {
   SUPERADMIN
 }
 
+enum TimeBlockKind {
+  TIMED
+  ALL_DAY
+}
+
 model User {
   id              String          @id @default(uuid()) @db.Uuid
   email           String          @unique @db.VarChar(320)
@@ -68,6 +73,7 @@ model User {
   categories      Category[]
   tags            Tag[]
   tasks           Task[]
+  timeBlocks      TimeBlock[]
 
   @@index([role])
   @@map("users")
@@ -225,6 +231,7 @@ model Task {
   category                 Category?           @relation(fields: [userId, categoryId], references: [userId, id], onDelete: SetNull)
   taskTags                 TaskTag[]
   checklistItems           TaskChecklistItem[]
+  timeBlocks               TimeBlock[]
 
   @@unique([userId, id])
   @@index([userId, status, createdAt])
@@ -264,4 +271,27 @@ model TaskChecklistItem {
 
   @@index([userId, taskId, position])
   @@map("task_checklist_items")
+}
+
+model TimeBlock {
+  id        String        @id @default(uuid()) @db.Uuid
+  userId    String        @map("user_id") @db.Uuid
+  taskId    String        @map("task_id") @db.Uuid
+  kind      TimeBlockKind
+  startAt   DateTime?     @map("start_at") @db.Timestamptz(3)
+  endAt     DateTime?     @map("end_at") @db.Timestamptz(3)
+  localDate DateTime?     @map("local_date") @db.Date
+  timezone  String        @db.VarChar(64)
+  version   Int           @default(1)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task      Task          @relation(fields: [userId, taskId], references: [userId, id], onDelete: Cascade)
+
+  @@index([userId, startAt])
+  @@index([userId, endAt])
+  @@index([userId, localDate])
+  @@index([userId, taskId])
+  @@map("time_blocks")
 }
