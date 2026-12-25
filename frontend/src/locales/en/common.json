@@ -135,7 +135,12 @@
     "prevWeek": "Previous week",
     "nextWeek": "Next week",
     "dayEmptyTitle": "Your day is wide open",
-    "dayEmptyDesc": "Tap the + button to add your first task to the timeline."
+    "dayEmptyDesc": "Use the panel on the side to add your first task to the timeline.",
+    "howLong": "How long?",
+    "customMin": "Custom (min)",
+    "endsAt": "{{start}} → {{end}}",
+    "addToDay": "Add to day",
+    "nextSlot": "Next open slot"
   },
   "phaseNotice": "This view is scheduled for its upcoming phase. Manage your tasks in the meantime.",
   "goToTasks": "Go to Tasks",

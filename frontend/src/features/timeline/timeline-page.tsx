@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   CalendarArrowUp,
-  CalendarDays,
   Check,
   Clock,
   Copy,
@@ -15,7 +14,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { EmptyState, PageHeader } from '../../components/shared';
-import { Alert, Badge, Button, Card, CardContent, CardHeader, CardTitle, Skeleton } from '../../components/ui';
+import { Alert, Badge, Button, Card, Skeleton } from '../../components/ui';
 import { ApiError, apiRequest } from '../../lib/api-client';
 import { cn } from '../../lib/cn';
 import { useAuthStore } from '../../stores/auth.store';
@@ -25,13 +24,14 @@ import type {
   CreateTimeBlockRequest,
   DuplicateTimeBlockRequest,
   PreferencesResponse,
+  TaskPriority,
   TaskResponse,
   TimeBlockKind,
   TimeBlockResponse,
   UpdateTaskRequest,
   UpdateTimeBlockRequest,
 } from '../../types/generated/api.types';
-import { ScheduleComposer } from './schedule-composer';
+import { TimelineSidePanel } from './timeline-side-panel';
 import {
   buildIsoForLocalDateTime,
   buildTimelineSpine,
@@ -40,6 +40,7 @@ import {
   formatTimeLabel,
   getDayBoundsIso,
   getWeekStrip,
+  minutesToHHMM,
   shiftDateKey,
 } from './timeline-utils';
 import { WeekStrip } from './week-strip';
@@ -54,7 +55,7 @@ export function TimelinePage() {
 
   const todayKey = formatLocalDateKey(new Date());
   const dateKey = paramDate && /^\d{4}-\d{2}-\d{2}$/.test(paramDate) ? paramDate : todayKey;
-  const [composerStart, setComposerStart] = useState<string | null>(null);
+  const [selectedStart, setSelectedStart] = useState<string | null>(null);
   const [conflictMsg, setConflictMsg] = useState<string | null>(null);
 
   const prefsQuery = useQuery({
@@ -65,11 +66,16 @@ export function TimelinePage() {
 
   const bounds = useMemo(() => getDayBoundsIso(dateKey), [dateKey]);
   const locale = language === 'ar' ? 'ar-EG' : 'en-US';
-  const timezone = prefsQuery.data?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  const timezone =
+    prefsQuery.data?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   const use24h = (prefsQuery.data?.timeFormat ?? 'H24') === 'H24';
   const defaultDuration = prefsQuery.data?.defaultTaskDurationMinutes ?? 30;
+  const wakeUpTime = prefsQuery.data?.wakeUpTime ?? '09:00';
   const firstDayOfWeek = prefsQuery.data?.firstDayOfWeek ?? (language === 'ar' ? 6 : 1);
-  const weekDays = useMemo(() => getWeekStrip(dateKey, firstDayOfWeek, locale), [dateKey, firstDayOfWeek, locale]);
+  const weekDays = useMemo(
+    () => getWeekStrip(dateKey, firstDayOfWeek, locale),
+    [dateKey, firstDayOfWeek, locale],
+  );
 
   const blocksQuery = useQuery({
     queryKey: ['time-blocks', dateKey],
@@ -106,52 +112,64 @@ export function TimelinePage() {
         accessToken,
         body: JSON.stringify(payload),
       }),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      setSelectedStart(null);
+      invalidate();
+    },
   });
 
   const createAndScheduleMutation = useMutation({
     mutationFn: async (input: {
-      taskId?: string;
-      newTitle?: string;
+      newTitle: string;
       kind: TimeBlockKind;
       startTime: string;
       durationMinutes: number;
       color: string;
+      priority: TaskPriority;
     }) => {
-      let targetTaskId = input.taskId;
-      if (!targetTaskId && input.newTitle) {
-        const created = await apiRequest<TaskResponse>('/tasks', {
-          method: 'POST',
-          accessToken,
-          body: JSON.stringify({
-            title: input.newTitle,
-            priority: 'MEDIUM',
-            color: input.color,
-            estimatedDurationMinutes: input.durationMinutes,
-          } satisfies CreateTaskRequest),
-        });
-        targetTaskId = created.id;
-      }
-      if (!targetTaskId) return;
+      const created = await apiRequest<TaskResponse>('/tasks', {
+        method: 'POST',
+        accessToken,
+        body: JSON.stringify({
+          title: input.newTitle,
+          priority: input.priority,
+          color: input.color,
+          estimatedDurationMinutes: input.durationMinutes,
+        } satisfies CreateTaskRequest),
+      });
 
       if (input.kind === 'ALL_DAY') {
         await apiRequest<TimeBlockResponse>('/time-blocks', {
           method: 'POST',
           accessToken,
-          body: JSON.stringify({ taskId: targetTaskId, kind: 'ALL_DAY', localDate: dateKey, timezone }),
+          body: JSON.stringify({
+            taskId: created.id,
+            kind: 'ALL_DAY',
+            localDate: dateKey,
+            timezone,
+          }),
         });
         return;
       }
+
       const startIso = buildIsoForLocalDateTime(dateKey, input.startTime);
-      const endIso = new Date(new Date(startIso).getTime() + input.durationMinutes * 60_000).toISOString();
+      const endIso = new Date(
+        new Date(startIso).getTime() + input.durationMinutes * 60_000,
+      ).toISOString();
       await apiRequest<TimeBlockResponse>('/time-blocks', {
         method: 'POST',
         accessToken,
-        body: JSON.stringify({ taskId: targetTaskId, kind: 'TIMED', startAt: startIso, endAt: endIso, timezone }),
+        body: JSON.stringify({
+          taskId: created.id,
+          kind: 'TIMED',
+          startAt: startIso,
+          endAt: endIso,
+          timezone,
+        }),
       });
     },
     onSuccess: () => {
-      setComposerStart(null);
+      setSelectedStart(null);
       setConflictMsg(null);
       invalidate();
     },
@@ -230,8 +248,20 @@ export function TimelinePage() {
   const overlapCount = timedBlocks.filter((b) => b.hasOverlap).length;
   const plannedMinutes = timedBlocks.reduce((acc, b) => {
     if (!b.startAt || !b.endAt) return acc;
-    return acc + Math.max(0, Math.round((new Date(b.endAt).getTime() - new Date(b.startAt).getTime()) / 60_000));
+    return (
+      acc + Math.max(0, Math.round((new Date(b.endAt).getTime() - new Date(b.startAt).getTime()) / 60_000))
+    );
   }, 0);
+
+  // Suggest placing the next task right after the last timed block (or wake-up time)
+  const lastBlockEnd = timedBlocks.reduce<number | null>((max, b) => {
+    if (!b.endAt) return max;
+    const end = new Date(b.endAt);
+    const mins = end.getHours() * 60 + end.getMinutes();
+    return max === null ? mins : Math.max(max, mins);
+  }, null);
+  const autoNextStart = lastBlockEnd !== null ? minutesToHHMM(lastBlockEnd) : wakeUpTime;
+  const suggestedStart = selectedStart ?? autoNextStart;
 
   const scheduledTaskIds = new Set(allBlocks.map((b) => b.taskId));
   const unscheduled = (tasksQuery.data ?? []).filter((task) => !scheduledTaskIds.has(task.id));
@@ -239,7 +269,10 @@ export function TimelinePage() {
 
   const copyToTomorrow = (block: TimeBlockResponse): void => {
     if (block.kind === 'ALL_DAY') {
-      duplicateMutation.mutate({ id: block.id, payload: { kind: 'ALL_DAY', localDate: tomorrowKey, cloneTask: true } });
+      duplicateMutation.mutate({
+        id: block.id,
+        payload: { kind: 'ALL_DAY', localDate: tomorrowKey, cloneTask: true },
+      });
       return;
     }
     if (!block.startAt || !block.endAt) return;
@@ -253,8 +286,29 @@ export function TimelinePage() {
     });
   };
 
+  const handleScheduleExisting = (
+    task: TaskResponse,
+    kind: TimeBlockKind,
+    startTime: string,
+    duration: number,
+  ): void => {
+    if (kind === 'ALL_DAY') {
+      createBlockMutation.mutate({ taskId: task.id, kind: 'ALL_DAY', localDate: dateKey, timezone });
+      return;
+    }
+    const startIso = buildIsoForLocalDateTime(dateKey, startTime);
+    const endIso = new Date(new Date(startIso).getTime() + duration * 60_000).toISOString();
+    createBlockMutation.mutate({
+      taskId: task.id,
+      kind: 'TIMED',
+      startAt: startIso,
+      endAt: endIso,
+      timezone,
+    });
+  };
+
   return (
-    <div className="space-y-5 pb-20">
+    <div className="space-y-5 pb-12">
       <PageHeader
         title={formattedTitle}
         description={t('timeline.description')}
@@ -276,15 +330,9 @@ export function TimelinePage() {
           </div>
         }
         actions={
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => navigate('/today')}>
-              {t('timeline.todayBtn')}
-            </Button>
-            <Button size="sm" onClick={() => setComposerStart('09:00')}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>{t('timeline.scheduleNow')}</span>
-            </Button>
-          </div>
+          <Button variant="outline" size="sm" onClick={() => navigate('/today')}>
+            {t('timeline.todayBtn')}
+          </Button>
         }
       />
 
@@ -292,21 +340,15 @@ export function TimelinePage() {
         days={weekDays}
         selectedDate={dateKey}
         todayKey={todayKey}
-        onSelectDate={(nextDate) => navigate(nextDate === todayKey ? '/today' : `/day/${nextDate}`)}
+        onSelectDate={(nextDate) => {
+          setSelectedStart(null);
+          navigate(nextDate === todayKey ? '/today' : `/day/${nextDate}`);
+        }}
       />
 
       {conflictMsg && <Alert variant="warning">{conflictMsg}</Alert>}
-      {overlapCount > 0 && <Alert variant="warning">{t('timeline.overlapWarning', { count: overlapCount })}</Alert>}
-
-      {composerStart && (
-        <ScheduleComposer
-          defaultStart={composerStart}
-          defaultDuration={defaultDuration}
-          unscheduledTasks={unscheduled}
-          submitting={createAndScheduleMutation.isPending}
-          onClose={() => setComposerStart(null)}
-          onSubmit={(payload) => createAndScheduleMutation.mutate(payload)}
-        />
+      {overlapCount > 0 && (
+        <Alert variant="warning">{t('timeline.overlapWarning', { count: overlapCount })}</Alert>
       )}
 
       {allDayBlocks.length > 0 && (
@@ -358,9 +400,9 @@ export function TimelinePage() {
         </div>
       )}
 
+      {/* Split View: Vertical Day Timeline Spine + Always-Open Side Composer Panel */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Structured Vertical Timeline Spine */}
-        <div className="lg:col-span-8">
+        <div className="lg:col-span-7 xl:col-span-8">
           {blocksQuery.isLoading ? (
             <div className="space-y-3">
               <Skeleton className="h-20 w-full rounded-2xl" />
@@ -372,18 +414,12 @@ export function TimelinePage() {
               icon={<Sparkles className="h-6 w-6" />}
               title={t('timeline.dayEmptyTitle')}
               description={t('timeline.dayEmptyDesc')}
-              action={
-                <Button onClick={() => setComposerStart('09:00')}>
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  <span>{t('timeline.scheduleTask')}</span>
-                </Button>
-              }
             />
           ) : (
-            <div className="relative space-y-3 ps-2">
+            <div className="relative space-y-3">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-5 start-[23px] top-5 w-0.5 bg-[var(--border-strong)]"
+                className="pointer-events-none absolute bottom-5 start-[74px] top-5 w-0.5 bg-[var(--border-strong)]"
               />
 
               {spineItems.map((entry) => {
@@ -392,17 +428,22 @@ export function TimelinePage() {
                     <button
                       key={entry.id}
                       type="button"
-                      onClick={() => setComposerStart(entry.startHHMM)}
-                      className="group relative flex w-full cursor-pointer items-center gap-4 ps-12 text-start"
+                      onClick={() => setSelectedStart(entry.startHHMM)}
+                      className="group relative flex w-full cursor-pointer items-center gap-3 text-start"
                     >
+                      <span className="w-12 shrink-0 text-end text-[10px] font-medium text-[var(--muted)] tabular-nums">
+                        {entry.startHHMM}
+                      </span>
+                      <span className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg)] text-[var(--muted)] group-hover:border-[var(--accent)] group-hover:text-[var(--accent)]">
+                        <Plus className="h-3.5 w-3.5" />
+                      </span>
                       <span className="flex flex-1 items-center justify-between rounded-xl border border-dashed border-[var(--border-strong)] px-3.5 py-2 text-xs text-[var(--muted)] transition-colors group-hover:border-[var(--accent)] group-hover:bg-[var(--accent-soft)]/50 group-hover:text-[var(--accent)]">
                         <span className="tabular-nums">
-                          {t('timeline.freeGap', { duration: formatDurationLabel(entry.durationMinutes) })}
+                          {t('timeline.freeGap', {
+                            duration: formatDurationLabel(entry.durationMinutes),
+                          })}
                         </span>
-                        <span className="flex items-center gap-1 font-medium">
-                          <Plus className="h-3.5 w-3.5" />
-                          {t('timeline.addHere')}
-                        </span>
+                        <span className="font-medium">{t('timeline.addHere')}</span>
                       </span>
                     </button>
                   );
@@ -411,18 +452,29 @@ export function TimelinePage() {
                 const { block, durationMinutes } = entry;
                 const done = block.task.status === 'COMPLETED';
                 const accent = block.task.color || '#6366f1';
-                const startLabel = block.startAt ? formatTimeLabel(new Date(block.startAt), use24h, locale) : '';
-                const endLabel = block.endAt ? formatTimeLabel(new Date(block.endAt), use24h, locale) : '';
+                const startLabel = block.startAt
+                  ? formatTimeLabel(new Date(block.startAt), use24h, locale)
+                  : '';
+                const endLabel = block.endAt
+                  ? formatTimeLabel(new Date(block.endAt), use24h, locale)
+                  : '';
 
                 return (
-                  <div key={block.id} className="relative flex items-center gap-4">
+                  <div key={block.id} className="relative flex items-center gap-3">
+                    <span className="w-12 shrink-0 text-end text-[11px] font-semibold text-[var(--muted)] tabular-nums">
+                      {startLabel}
+                    </span>
+
                     <button
                       type="button"
                       aria-label={block.task.title}
                       onClick={() =>
                         toggleTaskMutation.mutate({
                           id: block.taskId,
-                          data: { version: block.task.version, status: done ? 'PENDING' : 'COMPLETED' },
+                          data: {
+                            version: block.task.version,
+                            status: done ? 'PENDING' : 'COMPLETED',
+                          },
                         })
                       }
                       style={{
@@ -437,7 +489,7 @@ export function TimelinePage() {
 
                     <Card
                       className={cn(
-                        'flex-1 p-3.5 transition-all hover:-translate-y-px hover:shadow-[var(--shadow-md)]',
+                        'min-w-0 flex-1 p-3.5 transition-all hover:-translate-y-px hover:shadow-[var(--shadow-md)]',
                         block.hasOverlap && 'border-[var(--warning)]',
                       )}
                     >
@@ -460,12 +512,17 @@ export function TimelinePage() {
                               </Badge>
                             )}
                           </div>
-                          <p className={cn('truncate text-sm font-semibold text-[var(--text)]', done && 'text-[var(--muted)] line-through')}>
+                          <p
+                            className={cn(
+                              'truncate text-sm font-semibold text-[var(--text)]',
+                              done && 'text-[var(--muted)] line-through',
+                            )}
+                          >
                             {block.task.title}
                           </p>
                         </div>
 
-                        <div className="flex shrink-0 items-center gap-1">
+                        <div className="flex shrink-0 items-center gap-0.5">
                           {block.startAt && block.endAt && (
                             <>
                               <Button
@@ -498,7 +555,9 @@ export function TimelinePage() {
                                     id: block.id,
                                     data: {
                                       version: block.version,
-                                      endAt: new Date(new Date(block.endAt as string).getTime() + 15 * 60_000).toISOString(),
+                                      endAt: new Date(
+                                        new Date(block.endAt as string).getTime() + 15 * 60_000,
+                                      ).toISOString(),
                                     },
                                   })
                                 }
@@ -513,7 +572,9 @@ export function TimelinePage() {
                             className="h-7 w-7 text-[var(--muted)] hover:text-[var(--accent)]"
                             title={t('timeline.duplicateToday')}
                             aria-label={t('timeline.duplicateToday')}
-                            onClick={() => duplicateMutation.mutate({ id: block.id, payload: { cloneTask: true } })}
+                            onClick={() =>
+                              duplicateMutation.mutate({ id: block.id, payload: { cloneTask: true } })
+                            }
                           >
                             <Copy className="h-3.5 w-3.5" />
                           </Button>
@@ -547,81 +608,18 @@ export function TimelinePage() {
           )}
         </div>
 
-        {/* Unscheduled Task Pool */}
-        <Card className="h-fit lg:col-span-4">
-          <CardHeader>
-            <CardTitle className="flex items-center justify-between text-sm">
-              <span>{t('timeline.unscheduledTitle')}</span>
-              <Badge variant="neutral" className="tabular-nums">
-                {unscheduled.length}
-              </Badge>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {unscheduled.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 py-6 text-center text-xs text-[var(--muted)]">
-                <CalendarDays className="h-6 w-6 text-[var(--accent)]" />
-                <span>{t('timeline.unscheduledEmpty')}</span>
-              </div>
-            ) : (
-              unscheduled.map((task) => (
-                <div
-                  key={task.id}
-                  className="flex flex-col gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3"
-                >
-                  <p className="text-xs font-medium text-[var(--text)]">{task.title}</p>
-                  <div className="flex gap-1.5">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-7 flex-1 text-[11px]"
-                      onClick={() =>
-                        createBlockMutation.mutate({
-                          taskId: task.id,
-                          kind: 'TIMED',
-                          startAt: buildIsoForLocalDateTime(dateKey, '09:00'),
-                          endAt: new Date(
-                            new Date(buildIsoForLocalDateTime(dateKey, '09:00')).getTime() +
-                              defaultDuration * 60_000,
-                          ).toISOString(),
-                          timezone,
-                        })
-                      }
-                    >
-                      {t('timeline.scheduleNow')}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 text-[11px]"
-                      onClick={() =>
-                        createBlockMutation.mutate({
-                          taskId: task.id,
-                          kind: 'ALL_DAY',
-                          localDate: dateKey,
-                          timezone,
-                        })
-                      }
-                    >
-                      {t('timeline.addAllDay')}
-                    </Button>
-                  </div>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
+        {/* Always-open Structured Side Panel */}
+        <aside className="lg:col-span-5 xl:col-span-4">
+          <TimelineSidePanel
+            suggestedStart={suggestedStart}
+            defaultDuration={defaultDuration}
+            unscheduledTasks={unscheduled}
+            submitting={createAndScheduleMutation.isPending}
+            onAddNew={(payload) => createAndScheduleMutation.mutate(payload)}
+            onScheduleExisting={handleScheduleExisting}
+          />
+        </aside>
       </div>
-
-      {/* Floating Structured-style + Quick Add Button */}
-      <button
-        type="button"
-        aria-label={t('timeline.scheduleTask')}
-        onClick={() => setComposerStart('09:00')}
-        className="btn-accent-gradient fixed bottom-6 end-6 z-30 flex h-14 w-14 cursor-pointer items-center justify-center rounded-2xl text-white transition-transform hover:scale-105 active:scale-95"
-      >
-        <Plus className="h-6 w-6" aria-hidden="true" />
-      </button>
     </div>
   );
 }
