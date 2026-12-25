@@ -28,8 +28,19 @@ export function configureApp(app: INestApplication): void {
   app.use(cookieParser());
   app.use(
     pinoHttp({
-      level: nodeEnv === 'production' ? 'info' : 'info',
-      autoLogging: nodeEnv !== 'test',
+      level: process.env.LOG_LEVEL ?? 'warn',
+      autoLogging: {
+        ignore: (req) => nodeEnv === 'test' || (req.url?.startsWith('/api/v1/health') ?? false),
+      },
+      customLogLevel: (_req, res, err) => {
+        if (err || res.statusCode >= 500) {
+          return 'error';
+        }
+        if (res.statusCode >= 400) {
+          return 'warn';
+        }
+        return 'debug';
+      },
       redact: {
         paths: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
         censor: '[REDACTED]',
