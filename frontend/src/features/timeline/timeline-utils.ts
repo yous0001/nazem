@@ -114,6 +114,78 @@ export function formatTimeLabel(date: Date, use24h: boolean, locale: string): st
  * Builds Structured-style vertical timeline spine items including
  * free-time gaps (>= 30m) between scheduled blocks.
  */
+export interface PositionedTimeBlock {
+  block: TimeBlockResponse;
+  startMinutes: number;
+  endMinutes: number;
+  durationMinutes: number;
+  column: number;
+  totalColumns: number;
+}
+
+export function layoutTimedBlocks(
+  blocks: TimeBlockResponse[],
+  dayStartHour: number,
+  dayEndHour: number,
+): PositionedTimeBlock[] {
+  const minBound = dayStartHour * 60;
+  const maxBound = dayEndHour * 60;
+
+  const items = blocks
+    .filter((b) => b.kind === 'TIMED' && b.startAt && b.endAt)
+    .map((block) => {
+      const start = new Date(block.startAt as string);
+      const end = new Date(block.endAt as string);
+      const rawStart = start.getHours() * 60 + start.getMinutes();
+      const rawEnd = Math.max(rawStart + 15, end.getHours() * 60 + end.getMinutes());
+      return {
+        block,
+        startMinutes: Math.max(minBound, rawStart),
+        endMinutes: Math.min(maxBound, rawEnd),
+        durationMinutes: Math.max(15, rawEnd - rawStart),
+        column: 0,
+        totalColumns: 1,
+      };
+    })
+    .filter((item) => item.endMinutes > item.startMinutes)
+    .sort((a, b) => a.startMinutes - b.startMinutes || a.endMinutes - b.endMinutes);
+
+  let cluster: PositionedTimeBlock[] = [];
+  let clusterEnd = -1;
+
+  const flushCluster = (): void => {
+    if (cluster.length === 0) return;
+    const colEnds: number[] = [];
+    for (const item of cluster) {
+      let colIndex = colEnds.findIndex((endTime) => endTime <= item.startMinutes);
+      if (colIndex === -1) {
+        colIndex = colEnds.length;
+        colEnds.push(item.endMinutes);
+      } else {
+        colEnds[colIndex] = item.endMinutes;
+      }
+      item.column = colIndex;
+    }
+    const cols = Math.max(1, colEnds.length);
+    for (const item of cluster) {
+      item.totalColumns = cols;
+    }
+    cluster = [];
+  };
+
+  for (const item of items) {
+    if (cluster.length > 0 && item.startMinutes >= clusterEnd) {
+      flushCluster();
+      clusterEnd = -1;
+    }
+    cluster.push(item);
+    clusterEnd = Math.max(clusterEnd, item.endMinutes);
+  }
+  flushCluster();
+
+  return items;
+}
+
 export function buildTimelineSpine(blocks: TimeBlockResponse[]): TimelineSpineItem[] {
   const timed = blocks
     .filter((b) => b.kind === 'TIMED' && b.startAt && b.endAt)
