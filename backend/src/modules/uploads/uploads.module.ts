@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { AuthModule } from '../auth/auth.module';
 import { STORAGE_PROVIDER } from './interfaces/storage-provider.interface';
 import { R2StorageProvider } from './providers/r2-storage.provider';
 import { UploadsController } from './uploads.controller';
@@ -11,6 +12,7 @@ import {
 import { UploadsService } from './uploads.service';
 
 @Module({
+  imports: [AuthModule],
   controllers: [UploadsController],
   providers: [
     {
