@@ -151,7 +151,8 @@
     "modeRange": "From – To",
     "endTime": "End",
     "invalidRange": "End time must be after start time.",
-    "pickOnTimelineHint": "Or click any hour on the timeline to pick start time."
+    "pickOnTimelineHint": "Or click any hour on the timeline to pick start time.",
+    "saveToTasks": "Also keep in Saved Tasks"
   },
   "phaseNotice": "This view is scheduled for its upcoming phase. Manage your tasks in the meantime.",
   "goToTasks": "Go to Tasks",

@@ -122,6 +122,7 @@ export function TimelinePage() {
       durationMinutes: number;
       color: string;
       priority: TaskPriority;
+      saveToTasks: boolean;
     }) => {
       const created = await apiRequest<TaskResponse>('/tasks', {
         method: 'POST',

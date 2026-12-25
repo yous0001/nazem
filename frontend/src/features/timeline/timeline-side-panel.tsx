@@ -33,6 +33,7 @@ interface TimelineSidePanelProps {
     durationMinutes: number;
     color: string;
     priority: TaskPriority;
+    saveToTasks: boolean;
   }) => void;
   onScheduleExisting: (
     task: TaskResponse,
@@ -67,6 +68,7 @@ export function TimelineSidePanel({
   const [endTime, setEndTime] = useState(() => computeEndHHMM(suggestedStart, defaultDuration));
   const [color, setColor] = useState<string>(STRUCTURED_COLORS[0]);
   const [priority, setPriority] = useState<TaskPriority>('MEDIUM');
+  const [saveToTasks, setSaveToTasks] = useState(true);
 
   useEffect(() => {
     setStartTime(suggestedStart);
@@ -103,6 +105,7 @@ export function TimelineSidePanel({
       durationMinutes: effectiveDuration,
       color,
       priority,
+      saveToTasks,
     });
     setTitle('');
   };
@@ -297,6 +300,16 @@ export function TimelineSidePanel({
                 ))}
               </div>
             </div>
+
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--muted)]">
+              <input
+                type="checkbox"
+                checked={saveToTasks}
+                onChange={(e) => setSaveToTasks(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-[var(--border-strong)] accent-[var(--accent)]"
+              />
+              <span>{t('timeline.saveToTasks')}</span>
+            </label>
 
             <Button type="submit" loading={submitting} disabled={isRangeInvalid} className="w-full">
               {t('timeline.addToDay')}

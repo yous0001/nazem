@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { type PointerEvent as ReactPointerEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button, Card, TimePicker } from '../../components/ui';
+import { Badge, Button, TimePicker } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import type { TimeBlockResponse } from '../../types/generated/api.types';
 import {
@@ -198,9 +198,9 @@ export function DayTimelineCanvas({
   };
 
   return (
-    <Card className="overflow-hidden border-[var(--border-strong)] bg-[var(--surface)]/85 shadow-[var(--shadow-md)] backdrop-blur-md">
-      {/* Slim Day Progress & Sleep Window Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-subtle)]/50 px-4 py-2.5">
+    <div className="space-y-4">
+      {/* Floating Progress & Sleep Window Strip — no heavy outer box trapping the timeline */}
+      <div className="surface-glass flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] px-4 py-2.5 shadow-[var(--shadow-sm)]">
         <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
           <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
           <span className="tabular-nums">
@@ -240,7 +240,7 @@ export function DayTimelineCanvas({
 
       {/* Inline Sleep Hours Customizer (hides sleeping hours directly!) */}
       {sleepOpen && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--accent-soft)]/35 px-4 py-3">
+        <div className="surface-glass flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/30 px-4 py-3 shadow-[var(--shadow-sm)]">
           <div className="flex flex-wrap items-center gap-2">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text)]">
               <Moon className="h-3.5 w-3.5 text-[var(--accent)]" />
@@ -563,6 +563,6 @@ export function DayTimelineCanvas({
           })}
         </div>
       </div>
-    </Card>
+    </div>
   );
 }
