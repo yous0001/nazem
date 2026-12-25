@@ -60,6 +60,47 @@ export class AuthRepository {
     });
   }
 
+  public async upsertGoogleUser(input: {
+    email: string;
+    name: string;
+    avatarUrl: string | null;
+  }): Promise<PublicUserRecord> {
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.user.findUnique({ where: { email: input.email } });
+      if (existing) {
+        return tx.user.update({
+          where: { id: existing.id },
+          data: {
+            avatarUrl: existing.avatarUrl ?? input.avatarUrl,
+            emailVerifiedAt: existing.emailVerifiedAt ?? new Date(),
+          },
+          select: PUBLIC_USER_SELECT,
+        });
+      }
+
+      const created = await tx.user.create({
+        data: {
+          email: input.email,
+          name: input.name,
+          avatarUrl: input.avatarUrl,
+          emailVerifiedAt: new Date(),
+          role: 'USER',
+        },
+        select: PUBLIC_USER_SELECT,
+      });
+
+      await tx.userPreference.create({
+        data: {
+          userId: created.id,
+          timezone: 'UTC',
+          language: 'en',
+        },
+      });
+
+      return created;
+    });
+  }
+
   public createSession(data: {
     id: string;
     userId: string;

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
@@ -9,14 +9,20 @@ import { LoginDto } from '../dto/login.dto';
 import { RefreshDto } from '../dto/refresh.dto';
 import { RegisterDto } from '../dto/register.dto';
 import { AuthService } from '../services/auth.service';
+import { GoogleAuthService } from '../services/google-auth.service';
 
 const REFRESH_COOKIE_NAME = 'nazem_refresh';
+const OAUTH_STATE_COOKIE_NAME = 'nazem_oauth_state';
 const REFRESH_COOKIE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const OAUTH_STATE_MAX_AGE_MS = 10 * 60 * 1000;
 
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly googleAuthService: GoogleAuthService,
+  ) {}
 
   @Post('register')
   @ApiOperation({ summary: 'Register a new user account' })
@@ -43,6 +49,47 @@ export class AuthController {
     const result = await this.authService.login(dto, this.extractMeta(req));
     this.setRefreshCookie(res, result.refreshToken);
     return result.response;
+  }
+
+  @Get('google')
+  @ApiOperation({ summary: 'Redirect to Google OAuth 2.0 consent screen' })
+  public googleLogin(@Res() res: Response): void {
+    const { url, state } = this.googleAuthService.buildAuthorizationUrl();
+    res.cookie(OAUTH_STATE_COOKIE_NAME, state, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/api/v1/auth/google',
+      maxAge: OAUTH_STATE_MAX_AGE_MS,
+    });
+    res.redirect(url);
+  }
+
+  @Get('google/callback')
+  @ApiOperation({ summary: 'Handle Google OAuth 2.0 callback and establish session' })
+  public async googleCallback(
+    @Query('code') code: string | undefined,
+    @Query('state') state: string | undefined,
+    @Req() req: Request,
+    @Res() res: Response,
+  ): Promise<void> {
+    const cookies = req.cookies as Record<string, string | undefined> | undefined;
+    const expectedState = cookies?.[OAUTH_STATE_COOKIE_NAME];
+    res.clearCookie(OAUTH_STATE_COOKIE_NAME, { path: '/api/v1/auth/google' });
+
+    const frontendUrl = this.googleAuthService.getFrontendBaseUrl();
+    try {
+      const result = await this.googleAuthService.handleCallback(
+        code,
+        state,
+        expectedState,
+        this.extractMeta(req),
+      );
+      this.setRefreshCookie(res, result.refreshToken);
+      res.redirect(`${frontendUrl}/today`);
+    } catch {
+      res.redirect(`${frontendUrl}/login?error=google_auth_failed`);
+    }
   }
 
   @Post('refresh')

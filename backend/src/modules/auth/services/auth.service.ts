@@ -13,7 +13,7 @@ import type { JwtAccessPayload, JwtRefreshPayload } from '../../../common/types/
 import type { AuthResponseDto, UserResponseDto } from '../dto/auth-response.dto';
 import type { LoginDto } from '../dto/login.dto';
 import type { RegisterDto } from '../dto/register.dto';
-import { toUserResponse } from '../mappers/user.mapper';
+import { toUserResponse, type PublicUserRecord } from '../mappers/user.mapper';
 import { AuthRepository } from '../repositories/auth.repository';
 
 export interface AuthSessionResult {
@@ -194,6 +194,40 @@ export class AuthService {
 
   public async logout(userId: string, sessionId: string): Promise<void> {
     await this.authRepository.revokeSession(sessionId, userId);
+  }
+
+  public async createSessionForUser(
+    user: PublicUserRecord,
+    meta: ClientMetadata,
+  ): Promise<AuthSessionResult> {
+    if (!user.isActive) {
+      throw new UnauthorizedException({
+        code: 'ACCOUNT_DISABLED',
+        message: 'This account has been deactivated.',
+      });
+    }
+
+    const sessionId = randomUUID();
+    const { accessToken, refreshToken, expiresAt } = await this.issueTokens(
+      user.id,
+      user.email,
+      user.role,
+      sessionId,
+    );
+
+    await this.authRepository.createSession({
+      id: sessionId,
+      userId: user.id,
+      refreshTokenHash: this.hashToken(refreshToken),
+      expiresAt,
+      userAgent: meta.userAgent,
+      ipAddress: meta.ipAddress,
+    });
+
+    return {
+      response: { accessToken, user: toUserResponse(user) },
+      refreshToken,
+    };
   }
 
   public async getMe(userId: string): Promise<UserResponseDto> {
