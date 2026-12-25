@@ -3,6 +3,7 @@ import { AdminPage } from '../../features/admin/admin-page';
 import { AuthPage } from '../../features/auth/auth-page';
 import { ForgotPasswordPage } from '../../features/auth/forgot-password-page';
 import { ResetPasswordPage } from '../../features/auth/reset-password-page';
+import { LandingPage } from '../../features/landing/landing-page';
 import { ProfilePage } from '../../features/profile/profile-page';
 import { SettingsPage } from '../../features/settings/settings-page';
 import { TasksPage } from '../../features/tasks/tasks-page';
@@ -15,12 +16,12 @@ export function AppRouter() {
   useRouteSeo();
   return (
     <Routes>
+      <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<AuthPage mode="login" />} />
       <Route path="/register" element={<AuthPage mode="register" />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route element={<AppShell />}>
-        <Route index element={<Navigate to="/today" replace />} />
         <Route path="/today" element={<TimelinePage />} />
         <Route path="/day/:date" element={<TimelinePage />} />
         <Route path="/inbox" element={<TasksPage mode="inbox" />} />

@@ -201,6 +201,107 @@
     "updateReady": "A new version of Nazem is ready.",
     "updateNow": "Update"
   },
+  "landing": {
+    "navFeatures": "Features",
+    "navHow": "How it works",
+    "navPricing": "Pricing",
+    "getStarted": "Get started",
+    "openApp": "Open app",
+    "heroBadge": "Bilingual PWA · English & Arabic",
+    "heroTitleLead": "Plan your day with",
+    "heroTitleAccent": "calm clarity.",
+    "heroSubtitle": "Nazem brings your daily timeline, tasks, and focus together in one sleek workspace. Drag to schedule, color-code with icons, and stay organized offline on any device.",
+    "startFree": "Start free",
+    "seeHow": "See how it works",
+    "trustLine": "No credit card required · Installable PWA · Full RTL & LTR support",
+    "previewHeader": "Saturday, December 26",
+    "previewTask1": "Morning workout",
+    "previewTask2": "Deep work sprint",
+    "previewTask3": "Design review",
+    "previewTask4": "Evening reading",
+    "previewHint": "Try clicking any task above to check it off.",
+    "featuresBadge": "Built for focus",
+    "featuresTitle": "Everything you need to own your day",
+    "featuresSubtitle": "Inspired by the calm visual flow of Structured and the crisp speed of Linear.",
+    "feature": {
+      "timeline": {
+        "title": "Visual daily timeline",
+        "desc": "Anchor every task along a glowing vertical spine with custom sleep hours and live time indicator."
+      },
+      "drag": {
+        "title": "Drag & resize scheduling",
+        "desc": "Move blocks smoothly across your day and resize durations with crisp 15-minute snapping."
+      },
+      "icons": {
+        "title": "Icons & color harmony",
+        "desc": "Personalize every task with curated icons and soothing colors for instant visual scanning."
+      },
+      "pwa": {
+        "title": "Installable offline PWA",
+        "desc": "Install Nazem on Android, iOS, or desktop with app shortcuts, offline fallback, and instant updates."
+      },
+      "bilingual": {
+        "title": "Truly bilingual EN / AR",
+        "desc": "Switch smoothly between English (LTR) and Arabic (RTL) with tailored typography."
+      },
+      "security": {
+        "title": "Private & secure by design",
+        "desc": "Argon2id passwords, HttpOnly rotating sessions, RBAC, and cloud avatar storage on Cloudflare R2."
+      }
+    },
+    "howTitle": "Three simple steps to a calmer day",
+    "howSubtitle": "Start in under a minute with zero setup friction.",
+    "how": {
+      "step1": {
+        "title": "Capture tasks with context",
+        "desc": "Add titles, priorities, icons, colors, and checklists in your Inbox or directly on today's timeline."
+      },
+      "step2": {
+        "title": "Time-block your day",
+        "desc": "Pick a duration or time range, drag blocks around, and duplicate recurring routines effortlessly."
+      },
+      "step3": {
+        "title": "Execute with clarity",
+        "desc": "Check off tasks straight from the timeline spine and keep your day flowing without overwhelm."
+      }
+    },
+    "pricingTitle": "Simple, transparent pricing",
+    "pricingSubtitle": "Start free today. Upgrade only when you need more power.",
+    "popularBadge": "Popular",
+    "perMonth": "/ month",
+    "plan": {
+      "free": {
+        "name": "Free",
+        "desc": "Everything for personal daily planning.",
+        "f1": "Unlimited daily timeline & tasks",
+        "f2": "Custom icons, colors & sleep hours",
+        "f3": "Installable PWA (mobile & desktop)",
+        "f4": "English & Arabic (RTL/LTR)",
+        "cta": "Start free"
+      },
+      "pro": {
+        "name": "Pro",
+        "desc": "Coming soon for power planners.",
+        "f1": "Everything in Free",
+        "f2": "Advanced Focus Mode & Pomodoro stats",
+        "f3": "Recurring tasks & calendar sync",
+        "f4": "Weekly analytics & streak insights",
+        "cta": "Join early access"
+      },
+      "team": {
+        "name": "Team",
+        "desc": "For small teams aligning daily work.",
+        "f1": "Everything in Pro",
+        "f2": "Shared spaces & projects",
+        "f3": "Role-based access controls",
+        "f4": "Priority support",
+        "cta": "Get started"
+      }
+    },
+    "ctaTitle": "Ready to reclaim your day?",
+    "ctaSubtitle": "Join Nazem and experience calm, visual time blocking built for modern bilingual workflows.",
+    "tryTimeline": "Preview timeline"
+  },
   "phaseNotice": "This view is scheduled for its upcoming phase. Manage your tasks in the meantime.",
   "goToTasks": "Go to Tasks",
   "languageToggle": "العربية",
