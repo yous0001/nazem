@@ -29,7 +29,8 @@ Validate the exact NestJS + Vercel entry point and build configuration during Ph
 
 ## 3. Domain & Plan Limitations
 
-- Placeholder domains: `nazem.example.com` (frontend) and `api.nazem.example.com` (backend).
+- Production domains: `https://nazem.vercel.app` (frontend) and `https://nazem-backend.vercel.app` (backend).
+- Google OAuth redirect URI (same-origin via frontend rewrite): `https://nazem.vercel.app/api/v1/auth/google/callback`.
 - Prefer same-origin `/api/v1/*` rewrite on the frontend domain for clean auth cookies.
 - Keep Vercel compute region close to the Neon database region.
 - **Hosting limits**: Verify current Vercel Cron frequency and function duration limits before implementing minute-level reminders; do not assume free tiers support minute-level cron jobs.

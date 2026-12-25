@@ -26,14 +26,14 @@ describe('GoogleAuthService', () => {
     const service = createService({
       GOOGLE_CLIENT_ID: 'client-123',
       GOOGLE_CLIENT_SECRET: 'secret-456',
-      WEB_APP_URL: 'https://nazem-frontend.vercel.app',
+      WEB_APP_URL: 'https://nazem.vercel.app',
     });
 
     const { url, state } = service.buildAuthorizationUrl();
     expect(state.length).toBeGreaterThan(16);
     expect(url).toContain('https://accounts.google.com/o/oauth2/v2/auth?');
     expect(url).toContain('client_id=client-123');
-    expect(url).toContain(encodeURIComponent('https://nazem-frontend.vercel.app/api/v1/auth/google/callback'));
+    expect(url).toContain(encodeURIComponent('https://nazem.vercel.app/api/v1/auth/google/callback'));
   });
 
   it('rejects callback with mismatched CSRF state', async () => {
