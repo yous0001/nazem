@@ -34,8 +34,8 @@ async function startLocalServer(): Promise<void> {
   const configService = app.get(ConfigService);
   const port = configService.get<number>('PORT', 4000);
 
-  await app.listen(port);
-  Logger.log(`Nazem backend listening on http://localhost:${port}/api/v1`, 'Bootstrap');
+  await app.listen(port, '0.0.0.0');
+  Logger.log(`Nazem backend listening on http://127.0.0.1:${port}/api/v1`, 'Bootstrap');
 }
 
 if (!process.env.VERCEL) {

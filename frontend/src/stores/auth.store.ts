@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { apiRequest } from '../lib/api-client';
 import type { AuthResponse, UserResponse } from '../types/generated/api.types';
 
+let bootstrapPromise: Promise<void> | null = null;
+
 interface AuthState {
   user: UserResponse | null;
   accessToken: string | null;
@@ -33,15 +35,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (get().initialized) {
       return;
     }
-    try {
-      const auth = await apiRequest<AuthResponse>('/auth/refresh', {
+    if (!bootstrapPromise) {
+      bootstrapPromise = apiRequest<AuthResponse>('/auth/refresh', {
         method: 'POST',
         body: JSON.stringify({}),
-      });
-      set({ user: auth.user, accessToken: auth.accessToken, initialized: true });
-    } catch {
-      set({ user: null, accessToken: null, initialized: true });
+      })
+        .then((auth) => {
+          set({ user: auth.user, accessToken: auth.accessToken, initialized: true });
+        })
+        .catch(() => {
+          set({ user: null, accessToken: null, initialized: true });
+        })
+        .finally(() => {
+          bootstrapPromise = null;
+        });
     }
+    await bootstrapPromise;
   },
 
   logout: async () => {
