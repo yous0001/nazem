@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpCode, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Post,
+  Query,
+  Req,
+  Res,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
@@ -103,9 +114,16 @@ export class AuthController {
   ): Promise<AuthResponseDto> {
     const cookies = req.cookies as Record<string, string | undefined> | undefined;
     const token = cookies?.[REFRESH_COOKIE_NAME] ?? dto.refreshToken;
-    const result = await this.authService.refresh(token);
-    this.setRefreshCookie(res, result.refreshToken);
-    return result.response;
+    try {
+      const result = await this.authService.refresh(token);
+      this.setRefreshCookie(res, result.refreshToken);
+      return result.response;
+    } catch (error) {
+      if (error instanceof UnauthorizedException && cookies?.[REFRESH_COOKIE_NAME]) {
+        res.clearCookie(REFRESH_COOKIE_NAME, { path: '/api/v1/auth' });
+      }
+      throw error;
+    }
   }
 
   @Post('logout')

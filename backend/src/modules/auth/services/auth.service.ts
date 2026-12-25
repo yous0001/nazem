@@ -270,6 +270,7 @@ export class AuthService {
       this.jwtService.signAsync(refreshPayload, {
         secret: refreshSecret,
         expiresIn: REFRESH_TTL_SECONDS,
+        jwtid: randomUUID(),
       }),
     ]);
 

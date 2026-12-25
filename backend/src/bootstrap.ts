@@ -32,9 +32,12 @@ export function configureApp(app: INestApplication): void {
       autoLogging: {
         ignore: (req) => nodeEnv === 'test' || (req.url?.startsWith('/api/v1/health') ?? false),
       },
-      customLogLevel: (_req, res, err) => {
+      customLogLevel: (req, res, err) => {
         if (err || res.statusCode >= 500) {
           return 'error';
+        }
+        if (res.statusCode === 401 && req.url?.startsWith('/api/v1/auth/refresh')) {
+          return 'debug';
         }
         if (res.statusCode >= 400) {
           return 'warn';
