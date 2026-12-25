@@ -28,8 +28,26 @@ export function configureApp(app: INestApplication): void {
   app.use(cookieParser());
   app.use(
     pinoHttp({
-      level: nodeEnv === 'production' ? 'info' : 'debug',
+      level: nodeEnv === 'production' ? 'info' : 'info',
       autoLogging: nodeEnv !== 'test',
+      redact: {
+        paths: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+        censor: '[REDACTED]',
+      },
+      serializers: {
+        req: (req: { id?: unknown; method?: string; url?: string }) => ({
+          id: req.id,
+          method: req.method,
+          url: req.url,
+        }),
+        res: (res: { statusCode?: number }) => ({
+          statusCode: res.statusCode,
+        }),
+      },
+      customSuccessMessage: (req, res, responseTime) =>
+        `${req.method} ${req.url} ${res.statusCode} (${responseTime}ms)`,
+      customErrorMessage: (req, res, err) =>
+        `${req.method} ${req.url} ${res.statusCode} - ${err.message}`,
     }),
   );
 
