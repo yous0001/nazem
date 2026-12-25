@@ -20,8 +20,9 @@ export async function apiRequest<T>(path: string, init?: ApiRequestOptions): Pro
   const url = `${apiBaseUrl}${path.startsWith('/') ? path : `/${path}`}`;
   const { accessToken, headers, ...rest } = init ?? {};
 
+  const isFormData = rest.body instanceof FormData;
   const requestHeaders: Record<string, string> = {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...(headers as Record<string, string> | undefined),
   };
 

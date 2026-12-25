@@ -58,6 +58,30 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsString()
   GOOGLE_CALLBACK_URL?: string;
+
+  @IsOptional()
+  @IsString()
+  R2_ACCOUNT_ID?: string;
+
+  @IsOptional()
+  @IsString()
+  R2_ACCESS_KEY_ID?: string;
+
+  @IsOptional()
+  @IsString()
+  R2_SECRET_ACCESS_KEY?: string;
+
+  @IsOptional()
+  @IsString()
+  R2_BUCKET_NAME?: string;
+
+  @IsOptional()
+  @IsString()
+  R2_PUBLIC_URL?: string;
+
+  @IsOptional()
+  @IsString()
+  UPLOADS_MAX_FILE_SIZE_BYTES?: string;
 }
 
 export function validateEnvironment(

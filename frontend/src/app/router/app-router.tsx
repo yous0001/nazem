@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AdminPage } from '../../features/admin/admin-page';
 import { AuthPage } from '../../features/auth/auth-page';
+import { ProfilePage } from '../../features/profile/profile-page';
 import { SettingsPage } from '../../features/settings/settings-page';
 import { TasksPage } from '../../features/tasks/tasks-page';
 import { TimelinePage } from '../../features/timeline/timeline-page';
@@ -21,6 +22,7 @@ export function AppRouter() {
         <Route path="/calendar" element={<PlaceholderPage titleKey="nav.calendar" />} />
         <Route path="/focus" element={<PlaceholderPage titleKey="nav.focus" />} />
         <Route path="/analytics" element={<PlaceholderPage titleKey="nav.analytics" />} />
+        <Route path="/profile" element={<ProfilePage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="*" element={<Navigate to="/today" replace />} />

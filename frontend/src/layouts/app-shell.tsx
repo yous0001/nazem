@@ -151,30 +151,47 @@ export function AppShell() {
         {user ? (
           <div
             className={cn(
-              'flex items-center rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-2',
+              'flex items-center rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-2 transition-colors hover:border-[var(--accent)]/40',
               isCollapsed ? 'justify-center' : 'gap-2.5',
             )}
             title={isCollapsed ? `${user.name} (${user.email})` : undefined}
           >
-            <div className="btn-accent-gradient flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white uppercase">
-              {user.name.slice(0, 1)}
-            </div>
-            {!isCollapsed && (
-              <>
+            <Link
+              to="/profile"
+              onClick={closeMobile}
+              className={cn(
+                'flex min-w-0 items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] rounded-lg',
+                !isCollapsed && 'flex-1',
+              )}
+            >
+              {user.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={user.name}
+                  className="h-8 w-8 shrink-0 rounded-lg border border-[var(--border)] object-cover"
+                />
+              ) : (
+                <div className="btn-accent-gradient flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white uppercase">
+                  {user.name.slice(0, 1)}
+                </div>
+              )}
+              {!isCollapsed && (
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-semibold text-[var(--text)]">{user.name}</p>
                   <p className="truncate text-[11px] text-[var(--muted)]">{user.email}</p>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t('auth.signOut')}
-                  onClick={() => void logout()}
-                  className="h-7 w-7"
-                >
-                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                </Button>
-              </>
+              )}
+            </Link>
+            {!isCollapsed && (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t('auth.signOut')}
+                onClick={() => void logout()}
+                className="h-7 w-7 shrink-0"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
             )}
           </div>
         ) : (

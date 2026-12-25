@@ -9,6 +9,8 @@ import { OrganizationModule } from './modules/organization/organization.module';
 import { PreferencesModule } from './modules/preferences/preferences.module';
 import { SchedulingModule } from './modules/scheduling/scheduling.module';
 import { TasksModule } from './modules/tasks/tasks.module';
+import { UploadsModule } from './modules/uploads/uploads.module';
+import { UsersModule } from './modules/users/users.module';
 
 @Module({
   imports: [
@@ -23,6 +25,8 @@ import { TasksModule } from './modules/tasks/tasks.module';
     OrganizationModule,
     TasksModule,
     SchedulingModule,
+    UploadsModule,
+    UsersModule,
     HealthModule,
   ],
 })

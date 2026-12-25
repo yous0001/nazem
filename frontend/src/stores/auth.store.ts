@@ -9,6 +9,7 @@ interface AuthState {
   accessToken: string | null;
   initialized: boolean;
   setSession: (auth: AuthResponse) => void;
+  updateUser: (user: UserResponse) => void;
   clearSession: () => void;
   bootstrap: () => Promise<void>;
   logout: () => Promise<void>;
@@ -25,6 +26,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       accessToken: auth.accessToken,
       initialized: true,
     });
+  },
+
+  updateUser: (user: UserResponse) => {
+    set({ user });
   },
 
   clearSession: () => {
