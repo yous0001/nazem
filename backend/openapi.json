@@ -1311,6 +1311,52 @@
         ]
       }
     },
+    "/api/v1/time-blocks/{id}/duplicate": {
+      "post": {
+        "operationId": "SchedulingController_duplicateBlock",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuplicateTimeBlockDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeBlockResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Duplicate a time block (and optionally its underlying task)",
+        "tags": [
+          "Scheduling"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "HealthController_getHealth",
@@ -2207,6 +2253,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "color": {
+            "type": "string",
+            "example": "#6366f1"
           }
         },
         "required": [
@@ -2284,6 +2334,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "color": {
+            "type": "string",
+            "example": "#6366f1"
           }
         },
         "required": [
@@ -2496,6 +2550,35 @@
         "required": [
           "version"
         ]
+      },
+      "DuplicateTimeBlockDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TIMED",
+              "ALL_DAY"
+            ]
+          },
+          "startAt": {
+            "type": "string",
+            "example": "2026-12-27T09:00:00.000Z"
+          },
+          "endAt": {
+            "type": "string",
+            "example": "2026-12-27T10:00:00.000Z"
+          },
+          "localDate": {
+            "type": "string",
+            "example": "2026-12-27"
+          },
+          "cloneTask": {
+            "type": "boolean",
+            "default": true,
+            "description": "Also clone the underlying task as a fresh copy"
+          }
+        }
       },
       "HealthResponseDto": {
         "type": "object",

@@ -12,6 +12,7 @@ describe('SchedulingService', () => {
       findOwnedBlock: jest.fn(),
       listBlocks: jest.fn(),
       createBlock: jest.fn(),
+      duplicateBlockWithOptionalTask: jest.fn(),
       updateBlockWithVersion: jest.fn(),
       deleteBlock: jest.fn(),
     } as unknown as jest.Mocked<SchedulingRepository>;
@@ -108,5 +109,65 @@ describe('SchedulingService', () => {
         timezone: 'UTC',
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('duplicates a TIMED block immediately after its endAt by default', async () => {
+    const { service, repository } = createService();
+    const start = new Date('2026-12-26T09:00:00.000Z');
+    const end = new Date('2026-12-26T10:00:00.000Z');
+    repository.findOwnedBlock.mockResolvedValue({
+      id: 'b1',
+      userId: 'u1',
+      taskId: 't1',
+      kind: 'TIMED',
+      startAt: start,
+      endAt: end,
+      localDate: null,
+      timezone: 'UTC',
+      version: 1,
+      createdAt: start,
+      updatedAt: start,
+      task: {
+        id: 't1',
+        title: 'Deep work',
+        status: 'PENDING',
+        priority: 'HIGH',
+        color: '#6366f1',
+        version: 1,
+      },
+    });
+    repository.duplicateBlockWithOptionalTask.mockResolvedValue({
+      id: 'b2',
+      userId: 'u1',
+      taskId: 't2',
+      kind: 'TIMED',
+      startAt: end,
+      endAt: new Date('2026-12-26T11:00:00.000Z'),
+      localDate: null,
+      timezone: 'UTC',
+      version: 1,
+      createdAt: end,
+      updatedAt: end,
+      task: {
+        id: 't2',
+        title: 'Deep work',
+        status: 'PENDING',
+        priority: 'HIGH',
+        color: '#6366f1',
+        version: 1,
+      },
+    });
+
+    const dup = await service.duplicateBlock('u1', 'b1', {});
+    expect(dup.id).toBe('b2');
+    expect(repository.duplicateBlockWithOptionalTask).toHaveBeenCalledWith(
+      'u1',
+      't1',
+      true,
+      expect.objectContaining({
+        startAt: end,
+        endAt: new Date('2026-12-26T11:00:00.000Z'),
+      }),
+    );
   });
 });

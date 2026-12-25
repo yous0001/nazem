@@ -48,6 +48,7 @@ export class TasksService {
         deadlineKind: dto.deadlineKind ?? null,
         deadlineDate: dto.deadlineDate ? new Date(`${dto.deadlineDate}T00:00:00.000Z`) : null,
         dueAt: dto.dueAt ? new Date(dto.dueAt) : null,
+        color: dto.color ?? null,
       },
       dto.tagIds ?? [],
     );

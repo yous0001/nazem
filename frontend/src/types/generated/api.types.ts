@@ -128,6 +128,15 @@ export interface CreateTaskRequest {
   priority?: TaskPriority;
   estimatedDurationMinutes?: number;
   deadlineDate?: string;
+  color?: string;
+}
+
+export interface DuplicateTimeBlockRequest {
+  kind?: TimeBlockKind;
+  startAt?: string;
+  endAt?: string;
+  localDate?: string;
+  cloneTask?: boolean;
 }
 
 export interface UpdateTaskRequest {

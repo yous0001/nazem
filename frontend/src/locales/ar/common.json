@@ -126,7 +126,16 @@
     "conflictError": "تم تحديث الجدول من مكان آخر. جارٍ عرض أحدث نسخة.",
     "extend15": "+15د",
     "shrink15": "-15د",
-    "clickSlotHint": "اضغط للجدولة في {{time}}"
+    "clickSlotHint": "اضغط للجدولة في {{time}}",
+    "duplicateToday": "تكرار اليوم",
+    "duplicateTomorrow": "نسخ للغد",
+    "freeGap": "وقت متاح · {{duration}}",
+    "addHere": "أضف هنا",
+    "colorLabel": "اللون",
+    "prevWeek": "الأسبوع السابق",
+    "nextWeek": "الأسبوع التالي",
+    "dayEmptyTitle": "يومك مفتوح بالكامل",
+    "dayEmptyDesc": "اضغط زر + لإضافة أول مهمة على الجدول الزمني."
   },
   "phaseNotice": "سيتم إطلاق هذه الصفحة في مرحلتها المحددة. يمكنك إدارة مهامك حالياً.",
   "goToTasks": "الانتقال إلى المهام",

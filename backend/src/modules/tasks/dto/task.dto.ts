@@ -79,6 +79,11 @@ export class CreateTaskDto {
   @IsArray()
   @IsUUID('4', { each: true })
   tagIds?: string[];
+
+  @ApiPropertyOptional({ example: '#6366f1' })
+  @IsOptional()
+  @Matches(/^#[0-9a-fA-F]{6}$/)
+  color?: string;
 }
 
 export class UpdateTaskDto {
@@ -147,6 +152,11 @@ export class UpdateTaskDto {
   @IsArray()
   @IsUUID('4', { each: true })
   tagIds?: string[];
+
+  @ApiPropertyOptional({ example: '#6366f1' })
+  @IsOptional()
+  @Matches(/^#[0-9a-fA-F]{6}$/)
+  color?: string;
 }
 
 export class QueryTasksDto {

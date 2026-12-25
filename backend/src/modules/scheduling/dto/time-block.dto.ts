@@ -84,6 +84,32 @@ export class UpdateTimeBlockDto {
   timezone?: string;
 }
 
+export class DuplicateTimeBlockDto {
+  @ApiPropertyOptional({ enum: TimeBlockKind })
+  @IsOptional()
+  @IsEnum(TimeBlockKind)
+  kind?: TimeBlockKind;
+
+  @ApiPropertyOptional({ example: '2026-12-27T09:00:00.000Z' })
+  @IsOptional()
+  @IsDateString()
+  startAt?: string;
+
+  @ApiPropertyOptional({ example: '2026-12-27T10:00:00.000Z' })
+  @IsOptional()
+  @IsDateString()
+  endAt?: string;
+
+  @ApiPropertyOptional({ example: '2026-12-27' })
+  @IsOptional()
+  @Matches(DATE_ONLY)
+  localDate?: string;
+
+  @ApiPropertyOptional({ default: true, description: 'Also clone the underlying task as a fresh copy' })
+  @IsOptional()
+  cloneTask?: boolean;
+}
+
 export class TimeBlockTaskSummaryDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty() title!: string;

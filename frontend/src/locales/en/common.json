@@ -126,7 +126,16 @@
     "conflictError": "A block was updated elsewhere. Showing the latest schedule.",
     "extend15": "+15m",
     "shrink15": "-15m",
-    "clickSlotHint": "Click to schedule at {{time}}"
+    "clickSlotHint": "Click to schedule at {{time}}",
+    "duplicateToday": "Duplicate today",
+    "duplicateTomorrow": "Copy to tomorrow",
+    "freeGap": "Free · {{duration}}",
+    "addHere": "Add here",
+    "colorLabel": "Color",
+    "prevWeek": "Previous week",
+    "nextWeek": "Next week",
+    "dayEmptyTitle": "Your day is wide open",
+    "dayEmptyDesc": "Tap the + button to add your first task to the timeline."
   },
   "phaseNotice": "This view is scheduled for its upcoming phase. Manage your tasks in the meantime.",
   "goToTasks": "Go to Tasks",

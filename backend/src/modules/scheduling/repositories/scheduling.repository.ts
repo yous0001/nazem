@@ -73,6 +73,50 @@ export class SchedulingRepository {
     });
   }
 
+  public async duplicateBlockWithOptionalTask(
+    userId: string,
+    sourceTaskId: string,
+    cloneTask: boolean,
+    blockData: Omit<Prisma.TimeBlockUncheckedCreateInput, 'userId' | 'taskId'>,
+  ): Promise<TimeBlockWithTask> {
+    return this.prisma.$transaction(async (tx) => {
+      let targetTaskId = sourceTaskId;
+
+      if (cloneTask) {
+        const sourceTask = await tx.task.findFirstOrThrow({
+          where: { id: sourceTaskId, userId },
+        });
+        const cloned = await tx.task.create({
+          data: {
+            userId,
+            spaceId: sourceTask.spaceId,
+            projectId: sourceTask.projectId,
+            categoryId: sourceTask.categoryId,
+            title: sourceTask.title,
+            description: sourceTask.description,
+            priority: sourceTask.priority,
+            status: 'PENDING',
+            estimatedDurationMinutes: sourceTask.estimatedDurationMinutes,
+            color: sourceTask.color,
+            iconType: sourceTask.iconType,
+            iconValue: sourceTask.iconValue,
+          },
+          select: { id: true },
+        });
+        targetTaskId = cloned.id;
+      }
+
+      return tx.timeBlock.create({
+        data: {
+          ...blockData,
+          userId,
+          taskId: targetTaskId,
+        },
+        include: TIME_BLOCK_INCLUDE,
+      });
+    });
+  }
+
   public async updateBlockWithVersion(
     userId: string,
     blockId: string,

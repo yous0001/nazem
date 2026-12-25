@@ -1,5 +1,5 @@
 import type { TimeBlockResponse } from '../../types/generated/api.types';
-import { layoutTimedBlocks, shiftDateKey } from './timeline-utils';
+import { buildTimelineSpine, formatDurationLabel, getWeekStrip, shiftDateKey } from './timeline-utils';
 
 function makeBlock(id: string, startLocal: string, endLocal: string): TimeBlockResponse {
   return {
@@ -17,7 +17,7 @@ function makeBlock(id: string, startLocal: string, endLocal: string): TimeBlockR
       title: `Task ${id}`,
       status: 'PENDING',
       priority: 'MEDIUM',
-      color: null,
+      color: '#6366f1',
       version: 1,
     },
     createdAt: new Date().toISOString(),
@@ -31,18 +31,23 @@ describe('timeline-utils', () => {
     expect(shiftDateKey('2026-12-01', -1)).toBe('2026-11-30');
   });
 
-  it('places overlapping timed blocks side-by-side in separate columns', () => {
-    const blocks = [
-      makeBlock('a', '2026-12-26T09:00:00', '2026-12-26T10:30:00'),
-      makeBlock('b', '2026-12-26T10:00:00', '2026-12-26T11:00:00'),
-      makeBlock('c', '2026-12-26T13:00:00', '2026-12-26T14:00:00'),
-    ];
-    const laid = layoutTimedBlocks(blocks, 7, 23);
-    expect(laid).toHaveLength(3);
-    expect(laid[0].totalColumns).toBe(2);
-    expect(laid[1].totalColumns).toBe(2);
-    expect(laid[0].column).not.toBe(laid[1].column);
-    expect(laid[2].totalColumns).toBe(1);
-    expect(laid[2].column).toBe(0);
+  it('builds a 7-day week strip containing the selected date', () => {
+    const strip = getWeekStrip('2026-12-26', 1, 'en-US');
+    expect(strip).toHaveLength(7);
+    expect(strip.some((d) => d.dateKey === '2026-12-26')).toBe(true);
+  });
+
+  it('inserts free-time gap items between blocks >= 30m apart', () => {
+    const spine = buildTimelineSpine([
+      makeBlock('a', '2026-12-26T09:00:00', '2026-12-26T10:00:00'),
+      makeBlock('b', '2026-12-26T11:30:00', '2026-12-26T12:00:00'),
+    ]);
+    expect(spine).toHaveLength(3);
+    expect(spine[1].kind).toBe('gap');
+    if (spine[1].kind === 'gap') {
+      expect(spine[1].durationMinutes).toBe(90);
+      expect(spine[1].startHHMM).toBe('10:00');
+    }
+    expect(formatDurationLabel(90)).toBe('1h 30m');
   });
 });

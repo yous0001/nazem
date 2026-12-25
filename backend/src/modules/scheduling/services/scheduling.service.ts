@@ -7,6 +7,7 @@ import {
 import type { TimeBlockKind } from '@prisma/client';
 import type {
   CreateTimeBlockDto,
+  DuplicateTimeBlockDto,
   QueryTimeBlocksDto,
   TimeBlockResponseDto,
   UpdateTimeBlockDto,
@@ -164,6 +165,53 @@ export class SchedulingService {
       });
     }
     return { status: 'ok' };
+  }
+
+  public async duplicateBlock(
+    userId: string,
+    blockId: string,
+    dto: DuplicateTimeBlockDto,
+  ): Promise<TimeBlockResponseDto> {
+    const existing = await this.repository.findOwnedBlock(userId, blockId);
+    if (!existing) {
+      throw new NotFoundException({
+        code: 'TIME_BLOCK_NOT_FOUND',
+        message: 'Time block not found.',
+      });
+    }
+
+    const nextKind = dto.kind ?? existing.kind;
+    let startAt = dto.startAt ?? (existing.startAt ? existing.startAt.toISOString() : undefined);
+    let endAt = dto.endAt ?? (existing.endAt ? existing.endAt.toISOString() : undefined);
+    const localDate =
+      nextKind === 'ALL_DAY'
+        ? (dto.localDate ??
+          (existing.localDate ? existing.localDate.toISOString().slice(0, 10) : undefined))
+        : undefined;
+
+    // Default same-day duplicate placement: immediately after the source block
+    if (nextKind === 'TIMED' && !dto.startAt && !dto.endAt && existing.startAt && existing.endAt) {
+      const durationMs = existing.endAt.getTime() - existing.startAt.getTime();
+      startAt = existing.endAt.toISOString();
+      endAt = new Date(existing.endAt.getTime() + durationMs).toISOString();
+    }
+
+    this.validateKindPayload(nextKind, startAt, endAt, localDate);
+
+    const created = await this.repository.duplicateBlockWithOptionalTask(
+      userId,
+      existing.taskId,
+      dto.cloneTask !== false,
+      {
+        kind: nextKind,
+        startAt: nextKind === 'TIMED' && startAt ? new Date(startAt) : null,
+        endAt: nextKind === 'TIMED' && endAt ? new Date(endAt) : null,
+        localDate: nextKind === 'ALL_DAY' && localDate ? new Date(`${localDate}T00:00:00.000Z`) : null,
+        timezone: existing.timezone,
+      },
+    );
+
+    return toResponse(created, new Set());
   }
 
   private validateKindPayload(

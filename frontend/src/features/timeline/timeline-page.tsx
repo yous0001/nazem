@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
+  CalendarArrowUp,
   CalendarDays,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Clock,
+  Copy,
   Lock,
   Plus,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -22,9 +23,10 @@ import { useUiStore } from '../../stores/ui.store';
 import type {
   CreateTaskRequest,
   CreateTimeBlockRequest,
+  DuplicateTimeBlockRequest,
   PreferencesResponse,
-  TaskPriority,
   TaskResponse,
+  TimeBlockKind,
   TimeBlockResponse,
   UpdateTaskRequest,
   UpdateTimeBlockRequest,
@@ -32,22 +34,15 @@ import type {
 import { ScheduleComposer } from './schedule-composer';
 import {
   buildIsoForLocalDateTime,
+  buildTimelineSpine,
+  formatDurationLabel,
   formatLocalDateKey,
   formatTimeLabel,
   getDayBoundsIso,
-  layoutTimedBlocks,
-  parseHourFromHHMM,
+  getWeekStrip,
   shiftDateKey,
 } from './timeline-utils';
-
-const HOUR_HEIGHT = 68;
-
-const PRIORITY_STRIPE: Record<TaskPriority, string> = {
-  LOW: 'border-s-[var(--muted)]',
-  MEDIUM: 'border-s-[var(--info)]',
-  HIGH: 'border-s-[var(--warning)]',
-  URGENT: 'border-s-[var(--danger)]',
-};
+import { WeekStrip } from './week-strip';
 
 export function TimelinePage() {
   const { t } = useTranslation();
@@ -59,8 +54,6 @@ export function TimelinePage() {
 
   const todayKey = formatLocalDateKey(new Date());
   const dateKey = paramDate && /^\d{4}-\d{2}-\d{2}$/.test(paramDate) ? paramDate : todayKey;
-  const isToday = dateKey === todayKey;
-
   const [composerStart, setComposerStart] = useState<string | null>(null);
   const [conflictMsg, setConflictMsg] = useState<string | null>(null);
 
@@ -71,12 +64,12 @@ export function TimelinePage() {
   });
 
   const bounds = useMemo(() => getDayBoundsIso(dateKey), [dateKey]);
+  const locale = language === 'ar' ? 'ar-EG' : 'en-US';
   const timezone = prefsQuery.data?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   const use24h = (prefsQuery.data?.timeFormat ?? 'H24') === 'H24';
   const defaultDuration = prefsQuery.data?.defaultTaskDurationMinutes ?? 30;
-  const dayStartHour = parseHourFromHHMM(prefsQuery.data?.wakeUpTime, 7);
-  const rawEndHour = parseHourFromHHMM(prefsQuery.data?.bedtime, 23);
-  const dayEndHour = Math.max(dayStartHour + 4, rawEndHour <= dayStartHour ? 23 : rawEndHour);
+  const firstDayOfWeek = prefsQuery.data?.firstDayOfWeek ?? (language === 'ar' ? 6 : 1);
+  const weekDays = useMemo(() => getWeekStrip(dateKey, firstDayOfWeek, locale), [dateKey, firstDayOfWeek, locale]);
 
   const blocksQuery = useQuery({
     queryKey: ['time-blocks', dateKey],
@@ -113,42 +106,48 @@ export function TimelinePage() {
         accessToken,
         body: JSON.stringify(payload),
       }),
-    onSuccess: () => {
-      setComposerStart(null);
-      setConflictMsg(null);
-      invalidate();
-    },
+    onSuccess: invalidate,
   });
 
   const createAndScheduleMutation = useMutation({
     mutationFn: async (input: {
       taskId?: string;
       newTitle?: string;
+      kind: TimeBlockKind;
       startTime: string;
       durationMinutes: number;
+      color: string;
     }) => {
       let targetTaskId = input.taskId;
       if (!targetTaskId && input.newTitle) {
         const created = await apiRequest<TaskResponse>('/tasks', {
           method: 'POST',
           accessToken,
-          body: JSON.stringify({ title: input.newTitle, priority: 'MEDIUM' } satisfies CreateTaskRequest),
+          body: JSON.stringify({
+            title: input.newTitle,
+            priority: 'MEDIUM',
+            color: input.color,
+            estimatedDurationMinutes: input.durationMinutes,
+          } satisfies CreateTaskRequest),
         });
         targetTaskId = created.id;
       }
       if (!targetTaskId) return;
+
+      if (input.kind === 'ALL_DAY') {
+        await apiRequest<TimeBlockResponse>('/time-blocks', {
+          method: 'POST',
+          accessToken,
+          body: JSON.stringify({ taskId: targetTaskId, kind: 'ALL_DAY', localDate: dateKey, timezone }),
+        });
+        return;
+      }
       const startIso = buildIsoForLocalDateTime(dateKey, input.startTime);
       const endIso = new Date(new Date(startIso).getTime() + input.durationMinutes * 60_000).toISOString();
       await apiRequest<TimeBlockResponse>('/time-blocks', {
         method: 'POST',
         accessToken,
-        body: JSON.stringify({
-          taskId: targetTaskId,
-          kind: 'TIMED',
-          startAt: startIso,
-          endAt: endIso,
-          timezone,
-        } satisfies CreateTimeBlockRequest),
+        body: JSON.stringify({ taskId: targetTaskId, kind: 'TIMED', startAt: startIso, endAt: endIso, timezone }),
       });
     },
     onSuccess: () => {
@@ -156,6 +155,16 @@ export function TimelinePage() {
       setConflictMsg(null);
       invalidate();
     },
+  });
+
+  const duplicateMutation = useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: DuplicateTimeBlockRequest }) =>
+      apiRequest<TimeBlockResponse>(`/time-blocks/${id}/duplicate`, {
+        method: 'POST',
+        accessToken,
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: invalidate,
   });
 
   const updateBlockMutation = useMutation({
@@ -189,11 +198,10 @@ export function TimelinePage() {
     onError: handleConflict,
   });
 
-  const locale = language === 'ar' ? 'ar-EG' : 'en-US';
   const [y, m, d] = dateKey.split('-').map(Number);
   const formattedTitle = new Intl.DateTimeFormat(locale, {
     weekday: 'long',
-    month: 'short',
+    month: 'long',
     day: 'numeric',
   }).format(new Date(y, (m || 1) - 1, d || 1));
 
@@ -218,7 +226,7 @@ export function TimelinePage() {
   const allBlocks = blocksQuery.data ?? [];
   const allDayBlocks = allBlocks.filter((b) => b.kind === 'ALL_DAY');
   const timedBlocks = allBlocks.filter((b) => b.kind === 'TIMED');
-  const positioned = layoutTimedBlocks(timedBlocks, dayStartHour, dayEndHour);
+  const spineItems = buildTimelineSpine(timedBlocks);
   const overlapCount = timedBlocks.filter((b) => b.hasOverlap).length;
   const plannedMinutes = timedBlocks.reduce((acc, b) => {
     if (!b.startAt || !b.endAt) return acc;
@@ -227,13 +235,26 @@ export function TimelinePage() {
 
   const scheduledTaskIds = new Set(allBlocks.map((b) => b.taskId));
   const unscheduled = (tasksQuery.data ?? []).filter((task) => !scheduledTaskIds.has(task.id));
-  const hours = Array.from({ length: dayEndHour - dayStartHour }, (_, i) => dayStartHour + i);
-  const now = new Date();
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  const showNowLine = isToday && nowMinutes >= dayStartHour * 60 && nowMinutes <= dayEndHour * 60;
+  const tomorrowKey = shiftDateKey(dateKey, 1);
+
+  const copyToTomorrow = (block: TimeBlockResponse): void => {
+    if (block.kind === 'ALL_DAY') {
+      duplicateMutation.mutate({ id: block.id, payload: { kind: 'ALL_DAY', localDate: tomorrowKey, cloneTask: true } });
+      return;
+    }
+    if (!block.startAt || !block.endAt) return;
+    const s = new Date(block.startAt);
+    const e = new Date(block.endAt);
+    s.setDate(s.getDate() + 1);
+    e.setDate(e.getDate() + 1);
+    duplicateMutation.mutate({
+      id: block.id,
+      payload: { kind: 'TIMED', startAt: s.toISOString(), endAt: e.toISOString(), cloneTask: true },
+    });
+  };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-20">
       <PageHeader
         title={formattedTitle}
         description={t('timeline.description')}
@@ -244,7 +265,7 @@ export function TimelinePage() {
             </Badge>
             <Badge variant="accent" className="tabular-nums">
               <Clock className="h-3 w-3" aria-hidden="true" />
-              {t('timeline.plannedMinutes', { minutes: plannedMinutes })}
+              {formatDurationLabel(plannedMinutes)}
             </Badge>
             {overlapCount > 0 && (
               <Badge variant="warning">
@@ -255,27 +276,9 @@ export function TimelinePage() {
           </div>
         }
         actions={
-          <div className="flex items-center gap-1.5">
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-8 w-8"
-              aria-label={t('timeline.prevDay')}
-              onClick={() => navigate(`/day/${shiftDateKey(dateKey, -1)}`)}
-            >
-              <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
-            </Button>
+          <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => navigate('/today')}>
               {t('timeline.todayBtn')}
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-8 w-8"
-              aria-label={t('timeline.nextDay')}
-              onClick={() => navigate(`/day/${shiftDateKey(dateKey, 1)}`)}
-            >
-              <ChevronRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
             </Button>
             <Button size="sm" onClick={() => setComposerStart('09:00')}>
               <Plus className="h-4 w-4" aria-hidden="true" />
@@ -285,10 +288,15 @@ export function TimelinePage() {
         }
       />
 
+      <WeekStrip
+        days={weekDays}
+        selectedDate={dateKey}
+        todayKey={todayKey}
+        onSelectDate={(nextDate) => navigate(nextDate === todayKey ? '/today' : `/day/${nextDate}`)}
+      />
+
       {conflictMsg && <Alert variant="warning">{conflictMsg}</Alert>}
-      {overlapCount > 0 && (
-        <Alert variant="warning">{t('timeline.overlapWarning', { count: overlapCount })}</Alert>
-      )}
+      {overlapCount > 0 && <Alert variant="warning">{t('timeline.overlapWarning', { count: overlapCount })}</Alert>}
 
       {composerStart && (
         <ScheduleComposer
@@ -302,214 +310,244 @@ export function TimelinePage() {
       )}
 
       {allDayBlocks.length > 0 && (
-        <Card>
-          <CardContent className="flex flex-wrap items-center gap-2 p-3">
-            <span className="text-xs font-semibold text-[var(--muted)]">{t('timeline.allDay')}:</span>
-            {allDayBlocks.map((block) => {
-              const done = block.task.status === 'COMPLETED';
-              return (
-                <div
-                  key={block.id}
-                  className="flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-1 text-xs"
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-[var(--muted)]">{t('timeline.allDay')}</span>
+          {allDayBlocks.map((block) => {
+            const done = block.task.status === 'COMPLETED';
+            const dotColor = block.task.color || '#6366f1';
+            return (
+              <div
+                key={block.id}
+                className="flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs shadow-[var(--shadow-sm)]"
+              >
+                <button
+                  type="button"
+                  onClick={() =>
+                    toggleTaskMutation.mutate({
+                      id: block.taskId,
+                      data: { version: block.task.version, status: done ? 'PENDING' : 'COMPLETED' },
+                    })
+                  }
+                  style={{ borderColor: dotColor, backgroundColor: done ? dotColor : 'transparent' }}
+                  className="flex h-4 w-4 cursor-pointer items-center justify-center rounded-full border-2 text-white"
                 >
-                  <button
-                    type="button"
-                    onClick={() =>
-                      toggleTaskMutation.mutate({
-                        id: block.taskId,
-                        data: { version: block.task.version, status: done ? 'PENDING' : 'COMPLETED' },
-                      })
-                    }
-                    className={cn(
-                      'flex h-4 w-4 cursor-pointer items-center justify-center rounded-full border',
-                      done ? 'border-[var(--accent)] bg-[var(--accent)] text-white' : 'border-[var(--border-strong)]',
-                    )}
-                  >
-                    {done && <Check className="h-2.5 w-2.5" />}
-                  </button>
-                  <span className={cn('font-medium', done && 'text-[var(--muted)] line-through')}>
-                    {block.task.title}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={t('timeline.unschedule')}
-                    onClick={() => deleteBlockMutation.mutate(block.id)}
-                    className="cursor-pointer text-[var(--muted)] hover:text-[var(--danger)]"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </button>
-                </div>
-              );
-            })}
-          </CardContent>
-        </Card>
+                  {done && <Check className="h-2.5 w-2.5" />}
+                </button>
+                <span className={cn('font-medium', done && 'text-[var(--muted)] line-through')}>
+                  {block.task.title}
+                </span>
+                <button
+                  type="button"
+                  title={t('timeline.duplicateTomorrow')}
+                  onClick={() => copyToTomorrow(block)}
+                  className="cursor-pointer text-[var(--muted)] hover:text-[var(--accent)]"
+                >
+                  <CalendarArrowUp className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  title={t('timeline.unschedule')}
+                  onClick={() => deleteBlockMutation.mutate(block.id)}
+                  className="cursor-pointer text-[var(--muted)] hover:text-[var(--danger)]"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
       )}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <Card className="overflow-hidden lg:col-span-8">
-          <CardContent className="p-0">
-            {blocksQuery.isLoading ? (
-              <div className="space-y-3 p-5">
-                <Skeleton className="h-14 w-full" />
-                <Skeleton className="h-20 w-full" />
-                <Skeleton className="h-14 w-full" />
-              </div>
-            ) : (
-              <div className="relative" style={{ height: hours.length * HOUR_HEIGHT }}>
-                {hours.map((hour, idx) => {
-                  const hhmm = `${String(hour).padStart(2, '0')}:00`;
-                  const label = formatTimeLabel(new Date(y, (m || 1) - 1, d || 1, hour, 0), use24h, locale);
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Structured Vertical Timeline Spine */}
+        <div className="lg:col-span-8">
+          {blocksQuery.isLoading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-20 w-full rounded-2xl" />
+              <Skeleton className="h-20 w-full rounded-2xl" />
+              <Skeleton className="h-20 w-full rounded-2xl" />
+            </div>
+          ) : spineItems.length === 0 ? (
+            <EmptyState
+              icon={<Sparkles className="h-6 w-6" />}
+              title={t('timeline.dayEmptyTitle')}
+              description={t('timeline.dayEmptyDesc')}
+              action={
+                <Button onClick={() => setComposerStart('09:00')}>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('timeline.scheduleTask')}</span>
+                </Button>
+              }
+            />
+          ) : (
+            <div className="relative space-y-3 ps-2">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-5 start-[23px] top-5 w-0.5 bg-[var(--border-strong)]"
+              />
+
+              {spineItems.map((entry) => {
+                if (entry.kind === 'gap') {
                   return (
                     <button
-                      key={hour}
+                      key={entry.id}
                       type="button"
-                      onClick={() => setComposerStart(hhmm)}
-                      title={t('timeline.clickSlotHint', { time: hhmm })}
-                      className="group absolute inset-x-0 flex cursor-pointer items-start border-b border-[var(--border)] text-start transition-colors hover:bg-[var(--surface-subtle)]/50"
-                      style={{ top: idx * HOUR_HEIGHT, height: HOUR_HEIGHT }}
+                      onClick={() => setComposerStart(entry.startHHMM)}
+                      className="group relative flex w-full cursor-pointer items-center gap-4 ps-12 text-start"
                     >
-                      <span className="w-16 shrink-0 px-2.5 pt-2 text-[11px] font-medium text-[var(--muted)] tabular-nums">
-                        {label}
+                      <span className="flex flex-1 items-center justify-between rounded-xl border border-dashed border-[var(--border-strong)] px-3.5 py-2 text-xs text-[var(--muted)] transition-colors group-hover:border-[var(--accent)] group-hover:bg-[var(--accent-soft)]/50 group-hover:text-[var(--accent)]">
+                        <span className="tabular-nums">
+                          {t('timeline.freeGap', { duration: formatDurationLabel(entry.durationMinutes) })}
+                        </span>
+                        <span className="flex items-center gap-1 font-medium">
+                          <Plus className="h-3.5 w-3.5" />
+                          {t('timeline.addHere')}
+                        </span>
                       </span>
-                      <span className="flex-1 self-stretch border-s border-[var(--border)]" />
                     </button>
                   );
-                })}
+                }
 
-                {showNowLine && (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 z-10 flex items-center"
-                    style={{ top: ((nowMinutes - dayStartHour * 60) / 60) * HOUR_HEIGHT }}
-                  >
-                    <span className="ms-14 h-2.5 w-2.5 rounded-full bg-[var(--danger)]" />
-                    <span className="h-0.5 flex-1 bg-[var(--danger)]/80" />
-                  </div>
-                )}
+                const { block, durationMinutes } = entry;
+                const done = block.task.status === 'COMPLETED';
+                const accent = block.task.color || '#6366f1';
+                const startLabel = block.startAt ? formatTimeLabel(new Date(block.startAt), use24h, locale) : '';
+                const endLabel = block.endAt ? formatTimeLabel(new Date(block.endAt), use24h, locale) : '';
 
-                <div className="pointer-events-none absolute inset-y-0 start-16 end-2">
-                  {positioned.map(({ block, startMinutes, endMinutes, column, totalColumns }) => {
-                    const top = ((startMinutes - dayStartHour * 60) / 60) * HOUR_HEIGHT + 2;
-                    const height = Math.max(40, ((endMinutes - startMinutes) / 60) * HOUR_HEIGHT - 4);
-                    const widthPct = 100 / totalColumns;
-                    const done = block.task.status === 'COMPLETED';
-                    const startLabel = block.startAt
-                      ? formatTimeLabel(new Date(block.startAt), use24h, locale)
-                      : '';
-                    const endLabel = block.endAt
-                      ? formatTimeLabel(new Date(block.endAt), use24h, locale)
-                      : '';
+                return (
+                  <div key={block.id} className="relative flex items-center gap-4">
+                    <button
+                      type="button"
+                      aria-label={block.task.title}
+                      onClick={() =>
+                        toggleTaskMutation.mutate({
+                          id: block.taskId,
+                          data: { version: block.task.version, status: done ? 'PENDING' : 'COMPLETED' },
+                        })
+                      }
+                      style={{
+                        backgroundColor: done ? accent : `${accent}22`,
+                        borderColor: accent,
+                        color: done ? '#ffffff' : accent,
+                      }}
+                      className="relative z-10 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-2xl border-2 shadow-[var(--shadow-sm)] transition-transform hover:scale-105"
+                    >
+                      {done ? <Check className="h-5 w-5" /> : <Clock className="h-4 w-4" />}
+                    </button>
 
-                    return (
-                      <div
-                        key={block.id}
-                        className={cn(
-                          'pointer-events-auto absolute overflow-hidden rounded-xl border border-s-4 bg-[var(--surface)] p-2.5 shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow-md)]',
-                          PRIORITY_STRIPE[block.task.priority],
-                          block.hasOverlap ? 'border-[var(--warning)]' : 'border-[var(--border)]',
-                        )}
-                        style={{
-                          top,
-                          height,
-                          width: `calc(${widthPct}% - 4px)`,
-                          insetInlineStart: `calc(${column * widthPct}% + 2px)`,
-                        }}
-                      >
-                        <div className="flex items-start justify-between gap-1.5">
-                          <div className="flex min-w-0 items-start gap-2">
-                            <button
-                              type="button"
-                              aria-label={block.task.title}
-                              onClick={() =>
-                                toggleTaskMutation.mutate({
-                                  id: block.taskId,
-                                  data: { version: block.task.version, status: done ? 'PENDING' : 'COMPLETED' },
-                                })
-                              }
-                              className={cn(
-                                'mt-0.5 flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded border',
-                                done
-                                  ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-                                  : 'border-[var(--border-strong)]',
-                              )}
+                    <Card
+                      className={cn(
+                        'flex-1 p-3.5 transition-all hover:-translate-y-px hover:shadow-[var(--shadow-md)]',
+                        block.hasOverlap && 'border-[var(--warning)]',
+                      )}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--muted)] tabular-nums">
+                            <span>
+                              {startLabel} – {endLabel}
+                            </span>
+                            <span
+                              style={{ backgroundColor: `${accent}1a`, color: accent }}
+                              className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
                             >
-                              {done && <Check className="h-3 w-3" />}
-                            </button>
-                            <div className="min-w-0">
-                              <p className={cn('truncate text-xs font-semibold', done && 'text-[var(--muted)] line-through')}>
-                                {block.task.title}
-                              </p>
-                              <p className="text-[11px] text-[var(--muted)] tabular-nums">
-                                {startLabel} – {endLabel}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex shrink-0 items-center gap-0.5">
+                              {formatDurationLabel(durationMinutes)}
+                            </span>
                             {block.hasOverlap && (
-                              <AlertTriangle className="h-3.5 w-3.5 text-[var(--warning)]" aria-label={t('timeline.overlapBadge')} />
+                              <Badge variant="warning" className="px-1.5 py-0 text-[10px]">
+                                <AlertTriangle className="h-2.5 w-2.5" />
+                                {t('timeline.overlapBadge')}
+                              </Badge>
                             )}
-                            {height >= 54 && block.endAt && block.startAt && (
-                              <>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-6 px-1.5 text-[10px]"
-                                  onClick={() =>
-                                    updateBlockMutation.mutate({
-                                      id: block.id,
-                                      data: {
-                                        version: block.version,
-                                        endAt: new Date(
-                                          Math.max(
-                                            new Date(block.startAt as string).getTime() + 15 * 60_000,
-                                            new Date(block.endAt as string).getTime() - 15 * 60_000,
-                                          ),
-                                        ).toISOString(),
-                                      },
-                                    })
-                                  }
-                                >
-                                  {t('timeline.shrink15')}
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-6 px-1.5 text-[10px]"
-                                  onClick={() =>
-                                    updateBlockMutation.mutate({
-                                      id: block.id,
-                                      data: {
-                                        version: block.version,
-                                        endAt: new Date(new Date(block.endAt as string).getTime() + 15 * 60_000).toISOString(),
-                                      },
-                                    })
-                                  }
-                                >
-                                  {t('timeline.extend15')}
-                                </Button>
-                              </>
-                            )}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={t('timeline.unschedule')}
-                              className="h-6 w-6 text-[var(--muted)] hover:text-[var(--danger)]"
-                              onClick={() => deleteBlockMutation.mutate(block.id)}
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </Button>
                           </div>
+                          <p className={cn('truncate text-sm font-semibold text-[var(--text)]', done && 'text-[var(--muted)] line-through')}>
+                            {block.task.title}
+                          </p>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-1">
+                          {block.startAt && block.endAt && (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 px-2 text-[11px]"
+                                onClick={() =>
+                                  updateBlockMutation.mutate({
+                                    id: block.id,
+                                    data: {
+                                      version: block.version,
+                                      endAt: new Date(
+                                        Math.max(
+                                          new Date(block.startAt as string).getTime() + 15 * 60_000,
+                                          new Date(block.endAt as string).getTime() - 15 * 60_000,
+                                        ),
+                                      ).toISOString(),
+                                    },
+                                  })
+                                }
+                              >
+                                {t('timeline.shrink15')}
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 px-2 text-[11px]"
+                                onClick={() =>
+                                  updateBlockMutation.mutate({
+                                    id: block.id,
+                                    data: {
+                                      version: block.version,
+                                      endAt: new Date(new Date(block.endAt as string).getTime() + 15 * 60_000).toISOString(),
+                                    },
+                                  })
+                                }
+                              >
+                                {t('timeline.extend15')}
+                              </Button>
+                            </>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-[var(--muted)] hover:text-[var(--accent)]"
+                            title={t('timeline.duplicateToday')}
+                            aria-label={t('timeline.duplicateToday')}
+                            onClick={() => duplicateMutation.mutate({ id: block.id, payload: { cloneTask: true } })}
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-[var(--muted)] hover:text-[var(--accent)]"
+                            title={t('timeline.duplicateTomorrow')}
+                            aria-label={t('timeline.duplicateTomorrow')}
+                            onClick={() => copyToTomorrow(block)}
+                          >
+                            <CalendarArrowUp className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-[var(--muted)] hover:text-[var(--danger)]"
+                            title={t('timeline.unschedule')}
+                            aria-label={t('timeline.unschedule')}
+                            onClick={() => deleteBlockMutation.mutate(block.id)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                    </Card>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
+        {/* Unscheduled Task Pool */}
         <Card className="h-fit lg:col-span-4">
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-sm">
@@ -574,6 +612,16 @@ export function TimelinePage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Floating Structured-style + Quick Add Button */}
+      <button
+        type="button"
+        aria-label={t('timeline.scheduleTask')}
+        onClick={() => setComposerStart('09:00')}
+        className="btn-accent-gradient fixed bottom-6 end-6 z-30 flex h-14 w-14 cursor-pointer items-center justify-center rounded-2xl text-white transition-transform hover:scale-105 active:scale-95"
+      >
+        <Plus className="h-6 w-6" aria-hidden="true" />
+      </button>
     </div>
   );
 }
