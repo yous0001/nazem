@@ -121,6 +121,7 @@ export function TimelinePage() {
       startTime: string;
       durationMinutes: number;
       color: string;
+      iconValue: string | null;
       priority: TaskPriority;
       saveToTasks: boolean;
     }) => {
@@ -131,6 +132,7 @@ export function TimelinePage() {
           title: input.newTitle,
           priority: input.priority,
           color: input.color,
+          ...(input.iconValue ? { iconType: 'lucide', iconValue: input.iconValue } : {}),
           estimatedDurationMinutes: input.durationMinutes,
         } satisfies CreateTaskRequest),
       });

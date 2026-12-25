@@ -37,6 +37,8 @@ describe('SchedulingService', () => {
         status: 'PENDING' as const,
         priority: 'MEDIUM' as const,
         color: null,
+        iconType: null,
+        iconValue: null,
         version: 1,
       },
     };
@@ -87,6 +89,8 @@ describe('SchedulingService', () => {
         status: 'PENDING',
         priority: 'LOW',
         color: null,
+        iconType: null,
+        iconValue: null,
         version: 1,
       },
     });
@@ -133,6 +137,8 @@ describe('SchedulingService', () => {
         status: 'PENDING',
         priority: 'HIGH',
         color: '#6366f1',
+        iconType: null,
+        iconValue: null,
         version: 1,
       },
     });
@@ -154,6 +160,8 @@ describe('SchedulingService', () => {
         status: 'PENDING',
         priority: 'HIGH',
         color: '#6366f1',
+        iconType: null,
+        iconValue: null,
         version: 1,
       },
     });

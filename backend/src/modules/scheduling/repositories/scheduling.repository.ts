@@ -11,6 +11,8 @@ export const TIME_BLOCK_INCLUDE = {
       status: true,
       priority: true,
       color: true,
+      iconType: true,
+      iconValue: true,
       version: true,
     },
   },

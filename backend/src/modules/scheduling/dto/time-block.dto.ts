@@ -116,6 +116,8 @@ export class TimeBlockTaskSummaryDto {
   @ApiProperty({ enum: TaskStatus }) status!: TaskStatus;
   @ApiProperty({ enum: TaskPriority }) priority!: TaskPriority;
   @ApiPropertyOptional({ nullable: true }) color!: string | null;
+  @ApiPropertyOptional({ nullable: true }) iconType!: string | null;
+  @ApiPropertyOptional({ nullable: true }) iconValue!: string | null;
   @ApiProperty() version!: number;
 }
 

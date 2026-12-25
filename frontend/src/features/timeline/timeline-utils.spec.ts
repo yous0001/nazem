@@ -18,6 +18,8 @@ function makeBlock(id: string, startLocal: string, endLocal: string): TimeBlockR
       status: 'PENDING',
       priority: 'MEDIUM',
       color: '#6366f1',
+      iconType: null,
+      iconValue: null,
       version: 1,
     },
     createdAt: new Date().toISOString(),

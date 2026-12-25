@@ -84,6 +84,18 @@ export class CreateTaskDto {
   @IsOptional()
   @Matches(/^#[0-9a-fA-F]{6}$/)
   color?: string;
+
+  @ApiPropertyOptional({ example: 'lucide', maxLength: 32 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  iconType?: string;
+
+  @ApiPropertyOptional({ example: 'sparkles', maxLength: 64 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  iconValue?: string;
 }
 
 export class UpdateTaskDto {
@@ -157,6 +169,18 @@ export class UpdateTaskDto {
   @IsOptional()
   @Matches(/^#[0-9a-fA-F]{6}$/)
   color?: string;
+
+  @ApiPropertyOptional({ example: 'lucide', nullable: true, maxLength: 32 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  iconType?: string | null;
+
+  @ApiPropertyOptional({ example: 'sparkles', nullable: true, maxLength: 64 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  iconValue?: string | null;
 }
 
 export class QueryTasksDto {
@@ -266,6 +290,9 @@ export class TaskResponseDto {
   @ApiPropertyOptional({ enum: DeadlineKind, nullable: true }) deadlineKind!: DeadlineKind | null;
   @ApiPropertyOptional({ nullable: true }) deadlineDate!: string | null;
   @ApiPropertyOptional({ nullable: true }) dueAt!: string | null;
+  @ApiPropertyOptional({ nullable: true }) color!: string | null;
+  @ApiPropertyOptional({ nullable: true }) iconType!: string | null;
+  @ApiPropertyOptional({ nullable: true }) iconValue!: string | null;
   @ApiPropertyOptional({ nullable: true }) completedAt!: string | null;
   @ApiPropertyOptional({ nullable: true }) archivedAt!: string | null;
   @ApiProperty() version!: number;

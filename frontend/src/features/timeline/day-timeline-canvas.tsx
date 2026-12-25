@@ -2,7 +2,6 @@ import {
   AlertTriangle,
   CalendarArrowUp,
   Check,
-  Clock,
   Copy,
   GripVertical,
   Moon,
@@ -12,6 +11,7 @@ import {
 } from 'lucide-react';
 import { type PointerEvent as ReactPointerEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { TaskIcon } from '../../components/shared';
 import { Badge, Button, TimePicker } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import type { TimeBlockResponse } from '../../types/generated/api.types';
@@ -433,7 +433,11 @@ export function DayTimelineCanvas({
                       }}
                       className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 transition-transform hover:scale-110"
                     >
-                      {done ? <Check className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
+                      {done ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <TaskIcon name={block.task.iconValue} className="h-3.5 w-3.5" />
+                      )}
                     </button>
                     <span
                       aria-hidden="true"

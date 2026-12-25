@@ -113,6 +113,9 @@ export interface TaskResponse {
   deadlineKind: DeadlineKind | null;
   deadlineDate: string | null;
   dueAt: string | null;
+  color: string | null;
+  iconType: string | null;
+  iconValue: string | null;
   completedAt: string | null;
   archivedAt: string | null;
   version: number;
@@ -129,6 +132,8 @@ export interface CreateTaskRequest {
   estimatedDurationMinutes?: number;
   deadlineDate?: string;
   color?: string;
+  iconType?: string;
+  iconValue?: string;
 }
 
 export interface DuplicateTimeBlockRequest {
@@ -144,6 +149,9 @@ export interface UpdateTaskRequest {
   title?: string;
   status?: TaskStatus;
   priority?: TaskPriority;
+  color?: string;
+  iconType?: string | null;
+  iconValue?: string | null;
 }
 
 export type TimeBlockKind = 'TIMED' | 'ALL_DAY';
@@ -154,6 +162,8 @@ export interface TimeBlockTaskSummary {
   status: TaskStatus;
   priority: TaskPriority;
   color: string | null;
+  iconType: string | null;
+  iconValue: string | null;
   version: number;
 }
 

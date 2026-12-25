@@ -49,6 +49,8 @@ export class TasksService {
         deadlineDate: dto.deadlineDate ? new Date(`${dto.deadlineDate}T00:00:00.000Z`) : null,
         dueAt: dto.dueAt ? new Date(dto.dueAt) : null,
         color: dto.color ?? null,
+        iconType: dto.iconType ?? (dto.iconValue ? 'lucide' : null),
+        iconValue: dto.iconValue ?? null,
       },
       dto.tagIds ?? [],
     );
@@ -81,6 +83,9 @@ export class TasksService {
           ? { deadlineDate: dto.deadlineDate ? new Date(`${dto.deadlineDate}T00:00:00.000Z`) : null }
           : {}),
         ...(dto.dueAt !== undefined ? { dueAt: dto.dueAt ? new Date(dto.dueAt) : null } : {}),
+        ...(dto.color !== undefined ? { color: dto.color } : {}),
+        ...(dto.iconType !== undefined ? { iconType: dto.iconType } : {}),
+        ...(dto.iconValue !== undefined ? { iconValue: dto.iconValue } : {}),
       },
       dto.tagIds,
     );

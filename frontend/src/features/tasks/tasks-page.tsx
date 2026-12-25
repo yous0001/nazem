@@ -3,7 +3,7 @@ import { Check, CheckSquare, Lock, Plus, Search, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { EmptyState, PageHeader } from '../../components/shared';
+import { EmptyState, PageHeader, TaskIcon, TaskIconPicker } from '../../components/shared';
 import {
   Alert,
   Badge,
@@ -45,6 +45,8 @@ export function TasksPage({ mode }: TasksPageProps) {
 
   const [newTitle, setNewTitle] = useState('');
   const [newPriority, setNewPriority] = useState<TaskPriority>('MEDIUM');
+  const [newIcon, setNewIcon] = useState<string | null>('sparkles');
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<TaskStatus | ''>(
     mode === 'inbox' ? 'PENDING' : '',
@@ -174,7 +176,12 @@ export function TasksPage({ mode }: TasksPageProps) {
     event.preventDefault();
     const trimmed = newTitle.trim();
     if (!trimmed) return;
-    createMutation.mutate({ title: trimmed, priority: newPriority });
+    createMutation.mutate({
+      title: trimmed,
+      priority: newPriority,
+      ...(newIcon ? { iconType: 'lucide', iconValue: newIcon } : {}),
+    });
+    setIconPickerOpen(false);
   };
 
   return (
@@ -221,8 +228,22 @@ export function TasksPage({ mode }: TasksPageProps) {
       />
 
       <Card>
-        <CardContent className="p-3">
+        <CardContent className="space-y-3 p-3">
           <form onSubmit={handleCreate} className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              title={t('timeline.iconLabel')}
+              aria-label={t('timeline.iconLabel')}
+              onClick={() => setIconPickerOpen((prev) => !prev)}
+              className={cn(
+                'flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border transition-colors',
+                iconPickerOpen
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                  : 'border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]',
+              )}
+            >
+              <TaskIcon name={newIcon} className="h-4 w-4" />
+            </button>
             <div className="min-w-[200px] flex-1">
               <Input
                 type="text"
@@ -248,6 +269,11 @@ export function TasksPage({ mode }: TasksPageProps) {
               <span>{t('tasks.add')}</span>
             </Button>
           </form>
+          {iconPickerOpen && (
+            <div className="border-t border-[var(--border)] pt-3">
+              <TaskIconPicker value={newIcon} onChange={setNewIcon} />
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -300,6 +326,17 @@ export function TasksPage({ mode }: TasksPageProps) {
                       >
                         {isCompleted && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
                       </button>
+
+                      <span
+                        style={
+                          task.color
+                            ? { backgroundColor: `${task.color}22`, color: task.color }
+                            : undefined
+                        }
+                        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]"
+                      >
+                        <TaskIcon name={task.iconValue} className="h-3.5 w-3.5" />
+                      </span>
 
                       <div className="min-w-0 space-y-1.5">
                         <h3

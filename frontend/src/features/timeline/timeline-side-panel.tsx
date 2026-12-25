@@ -1,6 +1,7 @@
 import { CalendarDays, CalendarPlus, Clock, MousePointerClick } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { TaskIcon, TaskIconPicker } from '../../components/shared';
 import {
   Alert,
   Badge,
@@ -33,6 +34,7 @@ interface TimelineSidePanelProps {
     startTime: string;
     durationMinutes: number;
     color: string;
+    iconValue: string | null;
     priority: TaskPriority;
     saveToTasks: boolean;
   }) => void;
@@ -68,6 +70,7 @@ export function TimelineSidePanel({
   const [durationMinutes, setDurationMinutes] = useState(defaultDuration);
   const [endTime, setEndTime] = useState(() => computeEndHHMM(suggestedStart, defaultDuration));
   const [color, setColor] = useState<string>(STRUCTURED_COLORS[0]);
+  const [iconValue, setIconValue] = useState<string | null>('sparkles');
   const [priority, setPriority] = useState<TaskPriority>('MEDIUM');
   const [saveToTasks, setSaveToTasks] = useState(true);
 
@@ -105,6 +108,7 @@ export function TimelineSidePanel({
       startTime,
       durationMinutes: effectiveDuration,
       color,
+      iconValue,
       priority,
       saveToTasks,
     });
@@ -121,7 +125,7 @@ export function TimelineSidePanel({
                 style={{ backgroundColor: `${color}22`, color }}
                 className="flex h-7 w-7 items-center justify-center rounded-lg"
               >
-                <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                <TaskIcon name={iconValue} className="h-4 w-4" fallback={CalendarPlus} />
               </span>
               <span>{t('timeline.scheduleTask')}</span>
             </span>
@@ -286,6 +290,14 @@ export function TimelineSidePanel({
               </div>
             </div>
 
+            {/* Icon picker */}
+            <div className="space-y-1.5 pt-0.5">
+              <span className="text-[11px] font-medium text-[var(--muted)]">
+                {t('timeline.iconLabel')}
+              </span>
+              <TaskIconPicker value={iconValue} color={color} onChange={setIconValue} />
+            </div>
+
             <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--muted)]">
               <input
                 type="checkbox"
@@ -328,7 +340,19 @@ export function TimelineSidePanel({
                   className="flex flex-col gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-xs font-medium text-[var(--text)]">{task.title}</p>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        style={
+                          task.color
+                            ? { backgroundColor: `${task.color}22`, color: task.color }
+                            : undefined
+                        }
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--accent-soft)] text-[var(--accent)]"
+                      >
+                        <TaskIcon name={task.iconValue} className="h-3.5 w-3.5" />
+                      </span>
+                      <p className="truncate text-xs font-medium text-[var(--text)]">{task.title}</p>
+                    </div>
                     <span className="shrink-0 text-[10px] font-semibold text-[var(--muted)] tabular-nums">
                       {formatDurationLabel(est)}
                     </span>

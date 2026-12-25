@@ -133,6 +133,7 @@
     "freeGap": "Free · {{duration}}",
     "addHere": "Add here",
     "colorLabel": "Color",
+    "iconLabel": "Icon",
     "prevWeek": "Previous week",
     "nextWeek": "Next week",
     "dayEmptyTitle": "Your day is wide open",
