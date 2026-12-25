@@ -143,6 +143,7 @@ export function TimelineSidePanel({
             <Input
               value={title}
               placeholder={t('tasks.newPlaceholder')}
+              className="text-base sm:text-sm"
               onChange={(e) => setTitle(e.target.value)}
             />
 
@@ -268,11 +269,11 @@ export function TimelineSidePanel({
             </div>
 
             {/* Color swatches */}
-            <div className="flex items-center justify-between pt-0.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
               <span className="text-[11px] font-medium text-[var(--muted)]">
                 {t('timeline.colorLabel')}
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {STRUCTURED_COLORS.map((swatch) => (
                   <button
                     key={swatch}
@@ -308,7 +309,12 @@ export function TimelineSidePanel({
               <span>{t('timeline.saveToTasks')}</span>
             </label>
 
-            <Button type="submit" loading={submitting} disabled={isRangeInvalid} className="w-full">
+            <Button
+              type="submit"
+              loading={submitting}
+              disabled={isRangeInvalid}
+              className="h-11 w-full sm:h-10"
+            >
               {t('timeline.addToDay')}
             </Button>
           </form>

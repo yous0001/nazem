@@ -15,26 +15,49 @@ export interface ApiRequestOptions extends RequestInit {
   accessToken?: string | null;
 }
 
-export async function apiRequest<T>(path: string, init?: ApiRequestOptions): Promise<T> {
-  const { apiBaseUrl } = getPublicEnv();
-  const url = `${apiBaseUrl}${path.startsWith('/') ? path : `/${path}`}`;
-  const { accessToken, headers, ...rest } = init ?? {};
+type TokenRefresher = () => Promise<string | null>;
+let tokenRefresher: TokenRefresher | null = null;
 
+export function setTokenRefresher(refresher: TokenRefresher | null): void {
+  tokenRefresher = refresher;
+}
+
+async function doFetch(url: string, init: ApiRequestOptions | undefined, token: string | null | undefined): Promise<Response> {
+  const { headers, ...rest } = init ?? {};
   const isFormData = rest.body instanceof FormData;
   const requestHeaders: Record<string, string> = {
     ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...(headers as Record<string, string> | undefined),
   };
 
-  if (accessToken) {
-    requestHeaders.Authorization = `Bearer ${accessToken}`;
+  if (token) {
+    requestHeaders.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(url, {
+  return fetch(url, {
     credentials: 'include',
     ...rest,
     headers: requestHeaders,
   });
+}
+
+export async function apiRequest<T>(path: string, init?: ApiRequestOptions): Promise<T> {
+  const { apiBaseUrl } = getPublicEnv();
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const url = `${apiBaseUrl}${normalizedPath}`;
+  const canRefresh =
+    Boolean(init?.accessToken) &&
+    Boolean(tokenRefresher) &&
+    !normalizedPath.startsWith('/auth/');
+
+  let response = await doFetch(url, init, init?.accessToken);
+
+  if (response.status === 401 && canRefresh && tokenRefresher) {
+    const nextToken = await tokenRefresher();
+    if (nextToken) {
+      response = await doFetch(url, init, nextToken);
+    }
+  }
 
   if (!response.ok) {
     let code = 'REQUEST_FAILED';

@@ -41,6 +41,7 @@ export function TimelinePage() {
   const { date: paramDate } = useParams();
   const queryClient = useQueryClient();
   const accessToken = useAuthStore((state) => state.accessToken);
+  const initialized = useAuthStore((state) => state.initialized);
   const language = useUiStore((state) => state.language);
 
   const todayKey = formatLocalDateKey(new Date());
@@ -172,6 +173,9 @@ export function TimelinePage() {
       setConflictMsg(null);
       invalidate();
     },
+    onError: (err: unknown) => {
+      setConflictMsg(err instanceof Error ? err.message : t('timeline.conflictError'));
+    },
   });
 
   const duplicateMutation = useMutation({
@@ -233,6 +237,16 @@ export function TimelinePage() {
     month: 'long',
     day: 'numeric',
   }).format(new Date(y, (m || 1) - 1, d || 1));
+
+  if (!initialized) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-12 w-64 rounded-2xl" />
+        <Skeleton className="h-20 w-full rounded-2xl" />
+        <Skeleton className="h-64 w-full rounded-2xl" />
+      </div>
+    );
+  }
 
   if (!accessToken) {
     return (

@@ -121,7 +121,15 @@ export class AuthController {
       return result.response;
     } catch (error) {
       if (error instanceof UnauthorizedException && cookies?.[REFRESH_COOKIE_NAME]) {
-        res.clearCookie(REFRESH_COOKIE_NAME, { path: '/api/v1/auth' });
+        const body = error.getResponse();
+        const code =
+          typeof body === 'object' && body !== null && 'code' in body
+            ? String((body as { code?: unknown }).code)
+            : '';
+        // Never wipe the cookie on a concurrent rotation race; only clear on truly invalid/revoked sessions.
+        if (code !== 'REFRESH_CONFLICT') {
+          res.clearCookie(REFRESH_COOKIE_NAME, { path: '/api/v1/auth' });
+        }
       }
       throw error;
     }

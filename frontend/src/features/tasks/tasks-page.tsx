@@ -42,6 +42,7 @@ export function TasksPage({ mode }: TasksPageProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const accessToken = useAuthStore((state) => state.accessToken);
+  const initialized = useAuthStore((state) => state.initialized);
 
   const [newTitle, setNewTitle] = useState('');
   const [newPriority, setNewPriority] = useState<TaskPriority>('MEDIUM');
@@ -150,6 +151,16 @@ export function TasksPage({ mode }: TasksPageProps) {
 
   const title = mode === 'inbox' ? t('tasks.inboxTitle') : t('tasks.title');
   const description = mode === 'inbox' ? t('tasks.inboxDescription') : t('tasks.description');
+
+  if (!initialized) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-12 w-48 rounded-2xl" />
+        <Skeleton className="h-20 w-full rounded-2xl" />
+        <Skeleton className="h-24 w-full rounded-2xl" />
+      </div>
+    );
+  }
 
   if (!accessToken) {
     return (
