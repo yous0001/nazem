@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, CheckSquare, Lock, Plus, Search, Trash2 } from 'lucide-react';
+import { Check, CheckSquare, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -26,6 +26,8 @@ import type {
   TaskStatus,
   UpdateTaskRequest,
 } from '../../types/generated/api.types';
+
+import { TaskInlineEditor } from './task-inline-editor';
 
 const PRIORITY_BADGE: Record<TaskPriority, BadgeVariant> = {
   LOW: 'neutral',
@@ -54,6 +56,7 @@ export function TasksPage({ mode }: TasksPageProps) {
   );
   const [conflictMessage, setConflictMessage] = useState<string | null>(null);
   const [checklistDrafts, setChecklistDrafts] = useState<Record<string, string>>({});
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
 
   const params = new URLSearchParams();
   if (search.trim()) params.set('search', search.trim());
@@ -93,6 +96,7 @@ export function TasksPage({ mode }: TasksPageProps) {
       }),
     onSuccess: () => {
       setConflictMessage(null);
+      setEditingTaskId(null);
       invalidate();
     },
     onError: (err: unknown) => {
@@ -313,70 +317,103 @@ export function TasksPage({ mode }: TasksPageProps) {
                 className="hover:-translate-y-px hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-md)]"
               >
                 <CardContent className="p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <button
-                        type="button"
-                        aria-label={task.title}
-                        onClick={() =>
-                          updateMutation.mutate({
-                            id: task.id,
-                            data: {
-                              version: task.version,
-                              status: isCompleted ? 'PENDING' : 'COMPLETED',
-                            },
-                          })
-                        }
-                        className={cn(
-                          'mt-0.5 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors',
-                          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
-                          isCompleted
-                            ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]'
-                            : 'border-[var(--border-strong)] hover:border-[var(--accent)]',
-                        )}
-                      >
-                        {isCompleted && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
-                      </button>
-
-                      <span
-                        style={
-                          task.color
-                            ? { backgroundColor: `${task.color}22`, color: task.color }
-                            : undefined
-                        }
-                        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]"
-                      >
-                        <TaskIcon name={task.iconValue} className="h-3.5 w-3.5" />
-                      </span>
-
-                      <div className="min-w-0 space-y-1.5">
-                        <h3
+                  {editingTaskId === task.id ? (
+                    <TaskInlineEditor
+                      task={task}
+                      saving={updateMutation.isPending}
+                      onCancel={() => setEditingTaskId(null)}
+                      onSave={(patch) =>
+                        updateMutation.mutate({
+                          id: task.id,
+                          data: {
+                            version: task.version,
+                            ...patch,
+                          },
+                        })
+                      }
+                    />
+                  ) : (
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <button
+                          type="button"
+                          aria-label={task.title}
+                          onClick={() =>
+                            updateMutation.mutate({
+                              id: task.id,
+                              data: {
+                                version: task.version,
+                                status: isCompleted ? 'PENDING' : 'COMPLETED',
+                              },
+                            })
+                          }
                           className={cn(
-                            'text-sm font-medium text-[var(--text)]',
-                            isCompleted && 'text-[var(--muted)] line-through',
+                            'mt-0.5 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors',
+                            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]',
+                            isCompleted
+                              ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]'
+                              : 'border-[var(--border-strong)] hover:border-[var(--accent)]',
                           )}
                         >
-                          {task.title}
-                        </h3>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Badge variant={PRIORITY_BADGE[task.priority]}>
-                            {t(`tasks.priority.${task.priority}`)}
-                          </Badge>
-                          <Badge variant="neutral">{t(`tasks.status.${task.status}`)}</Badge>
+                          {isCompleted && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setEditingTaskId(task.id)}
+                          title="Edit task"
+                          aria-label="Edit task"
+                          style={
+                            task.color
+                              ? { backgroundColor: `${task.color}22`, color: task.color }
+                              : undefined
+                          }
+                          className="mt-0.5 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] transition-transform hover:scale-105"
+                        >
+                          <TaskIcon name={task.iconValue} className="h-3.5 w-3.5" />
+                        </button>
+
+                        <div className="min-w-0 space-y-1.5">
+                          <h3
+                            onClick={() => setEditingTaskId(task.id)}
+                            className={cn(
+                              'cursor-pointer text-sm font-medium text-[var(--text)] hover:text-[var(--accent)]',
+                              isCompleted && 'text-[var(--muted)] line-through',
+                            )}
+                          >
+                            {task.title}
+                          </h3>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge variant={PRIORITY_BADGE[task.priority]}>
+                              {t(`tasks.priority.${task.priority}`)}
+                            </Badge>
+                            <Badge variant="neutral">{t(`tasks.status.${task.status}`)}</Badge>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={t('tasks.deleteTask')}
-                      onClick={() => deleteMutation.mutate(task.id)}
-                      className="h-8 w-8 text-[var(--muted)] hover:text-[var(--danger)]"
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </Button>
-                  </div>
+                      <div className="flex shrink-0 items-center gap-0.5">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label="Edit task"
+                          onClick={() => setEditingTaskId(task.id)}
+                          className="h-8 w-8 text-[var(--muted)] hover:text-[var(--accent)]"
+                        >
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={t('tasks.deleteTask')}
+                          onClick={() => deleteMutation.mutate(task.id)}
+                          className="h-8 w-8 text-[var(--muted)] hover:text-[var(--danger)]"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                      </div>
+                    </div>
+                  )}
 
                   {task.checklistItems.length > 0 && (
                     <ul className="mt-3 space-y-1.5 border-t border-[var(--border)] pt-3 ps-8">
