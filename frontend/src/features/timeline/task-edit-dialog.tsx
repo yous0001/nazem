@@ -258,7 +258,7 @@ export function TaskEditDialog({
                 <span>{t('categories.label')}</span>
               </span>
               <Link
-                to="/settings"
+                to="/categories"
                 onClick={onClose}
                 className="text-[11px] font-medium text-[var(--accent)] hover:underline"
               >

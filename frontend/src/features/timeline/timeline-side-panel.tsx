@@ -302,7 +302,7 @@ export function TimelineSidePanel({
                   <span>{t('categories.label')}</span>
                 </span>
                 <Link
-                  to="/settings"
+                  to="/categories"
                   className="text-[11px] font-medium text-[var(--accent)] hover:underline"
                 >
                   {t('categories.manage')}

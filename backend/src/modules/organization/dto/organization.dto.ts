@@ -63,6 +63,26 @@ export class CreateCategoryDto {
   icon?: string;
 }
 
+export class UpdateCategoryDto {
+  @ApiPropertyOptional({ example: 'Deep Work' })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  name?: string;
+
+  @ApiPropertyOptional({ example: '#059669' })
+  @IsOptional()
+  @Matches(HEX_COLOR)
+  color?: string;
+
+  @ApiPropertyOptional({ example: 'briefcase', nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  icon?: string | null;
+}
+
 export class CreateTagDto {
   @ApiProperty({ example: 'urgent' })
   @IsString()

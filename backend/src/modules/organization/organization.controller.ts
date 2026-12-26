@@ -23,6 +23,7 @@ import {
   ProjectResponseDto,
   SpaceResponseDto,
   TagResponseDto,
+  UpdateCategoryDto,
 } from './dto/organization.dto';
 import { OrganizationService } from './organization.service';
 
@@ -97,6 +98,17 @@ export class OrganizationController {
     @Body() dto: CreateCategoryDto,
   ): Promise<CategoryResponseDto> {
     return this.service.createCategory(user.id, dto);
+  }
+
+  @Patch('categories/:id')
+  @ApiOperation({ summary: 'Update a category name, color, or icon' })
+  @ApiOkResponse({ type: CategoryResponseDto })
+  public updateCategory(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateCategoryDto,
+  ): Promise<CategoryResponseDto> {
+    return this.service.updateCategory(user.id, id, dto);
   }
 
   @Delete('categories/:id')

@@ -6,6 +6,7 @@ import type {
   CreateProjectDto,
   CreateSpaceDto,
   CreateTagDto,
+  UpdateCategoryDto,
 } from './dto/organization.dto';
 
 @Injectable()
@@ -63,6 +64,26 @@ export class OrganizationRepository {
   ): Promise<Category> {
     return this.prisma.category.create({
       data: { userId, spaceId: dto.spaceId, name: dto.name, color: dto.color, icon: dto.icon },
+    });
+  }
+
+  public async updateCategory(
+    userId: string,
+    categoryId: string,
+    dto: UpdateCategoryDto,
+  ): Promise<Category | null> {
+    const existing = await this.prisma.category.findFirst({
+      where: { id: categoryId, userId },
+      select: { id: true },
+    });
+    if (!existing) return null;
+    return this.prisma.category.update({
+      where: { id: categoryId },
+      data: {
+        ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
+        ...(dto.color !== undefined ? { color: dto.color } : {}),
+        ...(dto.icon !== undefined ? { icon: dto.icon } : {}),
+      },
     });
   }
 

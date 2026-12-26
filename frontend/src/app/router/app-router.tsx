@@ -17,6 +17,9 @@ const AuthPage = lazy(() =>
 const CalendarPage = lazy(() =>
   import('../../features/calendar/calendar-page').then((m) => ({ default: m.CalendarPage })),
 );
+const CategoriesPage = lazy(() =>
+  import('../../features/categories/categories-page').then((m) => ({ default: m.CategoriesPage })),
+);
 const FocusPage = lazy(() =>
   import('../../features/focus/focus-page').then((m) => ({ default: m.FocusPage })),
 );
@@ -66,6 +69,7 @@ export function AppRouter() {
           <Route path="/day/:date" element={<TimelinePage />} />
           <Route path="/inbox" element={<TasksPage mode="inbox" />} />
           <Route path="/tasks" element={<TasksPage mode="tasks" />} />
+          <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/focus" element={<FocusPage />} />
           <Route path="/analytics" element={<AnalyticsPage />} />

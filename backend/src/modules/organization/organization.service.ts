@@ -8,6 +8,7 @@ import type {
   ProjectResponseDto,
   SpaceResponseDto,
   TagResponseDto,
+  UpdateCategoryDto,
 } from './dto/organization.dto';
 import { OrganizationRepository } from './organization.repository';
 
@@ -103,8 +104,26 @@ export class OrganizationService {
     if (!space) {
       throw new NotFoundException({ code: 'SPACE_NOT_FOUND', message: 'Space not found.' });
     }
-    const c = await this.repository.createCategory(userId, { ...dto, spaceId });
+    const c = await this.repository.createCategory(userId, { ...dto, spaceId, name: dto.name.trim() });
     return { id: c.id, spaceId: c.spaceId, name: c.name, color: c.color, icon: c.icon };
+  }
+
+  public async updateCategory(
+    userId: string,
+    categoryId: string,
+    dto: UpdateCategoryDto,
+  ): Promise<CategoryResponseDto> {
+    const updated = await this.repository.updateCategory(userId, categoryId, dto);
+    if (!updated) {
+      throw new NotFoundException({ code: 'CATEGORY_NOT_FOUND', message: 'Category not found.' });
+    }
+    return {
+      id: updated.id,
+      spaceId: updated.spaceId,
+      name: updated.name,
+      color: updated.color,
+      icon: updated.icon,
+    };
   }
 
   public async deleteCategory(userId: string, categoryId: string): Promise<{ status: string }> {
