@@ -3,7 +3,7 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { TaskIcon, TaskIconPicker } from '../../components/shared';
-import { Alert, Button, DurationPicker, Input, TimePicker } from '../../components/ui';
+import { Alert, Button, CustomSelect, DurationPicker, Input, TimePicker } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import type {
   CategoryResponse,
@@ -265,19 +265,21 @@ export function TaskEditDialog({
                 {t('categories.manage')}
               </Link>
             </div>
-            <select
+            <CustomSelect
               value={categoryId}
-              aria-label={t('categories.label')}
-              onChange={(e) => setCategoryId(e.target.value)}
-              className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3 text-xs text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
-            >
-              <option value="">{t('categories.none')}</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
+              ariaLabel={t('categories.label')}
+              placeholder={t('categories.none')}
+              onChange={setCategoryId}
+              options={[
+                { value: '', label: t('categories.none') },
+                ...categories.map((cat) => ({
+                  value: cat.id,
+                  label: cat.name,
+                  color: cat.color || '#6366f1',
+                  icon: <TaskIcon name={cat.icon} className="h-3.5 w-3.5" />,
+                })),
+              ]}
+            />
           </div>
 
           {/* Priority */}

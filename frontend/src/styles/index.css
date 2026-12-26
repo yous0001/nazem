@@ -228,6 +228,11 @@ body {
 }
 
 /* Subtle theme-aware scrollbars for dark & light modes */
+select option {
+  background-color: var(--surface);
+  color: var(--text);
+}
+
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;

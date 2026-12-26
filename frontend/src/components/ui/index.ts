@@ -12,6 +12,12 @@ export {
 export { DurationPicker, type DurationPickerProps } from './duration-picker';
 export { Input, type InputProps } from './input';
 export { Label } from './label';
-export { Select, type SelectProps } from './select';
+export {
+  CustomSelect,
+  type CustomSelectOption,
+  type CustomSelectProps,
+  Select,
+  type SelectProps,
+} from './select';
 export { Skeleton, type SkeletonProps } from './skeleton';
 export { TimePicker, type TimePickerProps } from './time-picker';
