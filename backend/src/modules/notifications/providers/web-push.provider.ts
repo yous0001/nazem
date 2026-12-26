@@ -1,5 +1,5 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import type * as WebPushModule from 'web-push';
+import * as webpush from 'web-push';
 import type {
   NotificationProvider,
   PushNotificationPayload,
@@ -7,12 +7,9 @@ import type {
 } from '../interfaces/notification-provider.interface';
 import type { NotificationsModuleOptions } from '../notifications.options';
 
-type WebPushApi = typeof WebPushModule;
-
 @Injectable()
 export class WebPushProvider implements NotificationProvider {
   public readonly name = 'web-push';
-  private client: WebPushApi | null = null;
   private initialized = false;
 
   constructor(private readonly options: NotificationsModuleOptions) {}
@@ -29,7 +26,7 @@ export class WebPushProvider implements NotificationProvider {
     target: PushSubscriptionTarget,
     payload: PushNotificationPayload,
   ): Promise<'sent' | 'expired'> {
-    const webpush = await this.getClient();
+    this.ensureConfigured();
 
     try {
       await webpush.sendNotification(
@@ -60,31 +57,20 @@ export class WebPushProvider implements NotificationProvider {
     }
   }
 
-  private async getClient(): Promise<WebPushApi> {
+  private ensureConfigured(): void {
     if (!this.isConfigured()) {
       throw new ServiceUnavailableException(
         'Web Push is not configured. Set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY.',
       );
     }
 
-    if (!this.client) {
-      // Avoid TypeScript CommonJS downleveling import() into require() for ESM-only web-push v4+.
-      const dynamicImport = new Function('specifier', 'return import(specifier)') as (
-        specifier: string,
-      ) => Promise<WebPushApi & { default?: WebPushApi }>;
-      const mod = await dynamicImport('web-push');
-      this.client = mod.default ?? mod;
-    }
-
     if (!this.initialized) {
-      this.client.setVapidDetails(
+      webpush.setVapidDetails(
         this.options.vapidSubject,
         this.options.vapidPublicKey as string,
         this.options.vapidPrivateKey as string,
       );
       this.initialized = true;
     }
-
-    return this.client;
   }
 }
