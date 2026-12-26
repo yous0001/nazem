@@ -22,6 +22,7 @@ import { useAuthStore } from '../../stores/auth.store';
 import { useToastStore } from '../../stores/toast.store';
 import { useUiStore } from '../../stores/ui.store';
 import type {
+  CategoryResponse,
   ChecklistItemResponse,
   CreateTaskRequest,
   CreateTimeBlockRequest,
@@ -123,6 +124,12 @@ export function TimelinePage() {
     enabled: Boolean(accessToken),
   });
 
+  const categoriesQuery = useQuery({
+    queryKey: ['categories'],
+    queryFn: () => apiRequest<CategoryResponse[]>('/categories', { accessToken }),
+    enabled: Boolean(accessToken),
+  });
+
   const invalidate = (): void => {
     void queryClient.invalidateQueries({ queryKey: ['time-blocks'] });
     void queryClient.invalidateQueries({ queryKey: ['tasks'] });
@@ -155,6 +162,7 @@ export function TimelinePage() {
       kind: TimeBlockKind;
       startTime: string;
       durationMinutes: number;
+      categoryId: string | null;
       color: string;
       iconValue: string | null;
       priority: TaskPriority;
@@ -166,6 +174,7 @@ export function TimelinePage() {
         body: JSON.stringify({
           title: input.newTitle,
           priority: input.priority,
+          ...(input.categoryId ? { categoryId: input.categoryId } : {}),
           color: input.color,
           ...(input.iconValue ? { iconType: 'lucide', iconValue: input.iconValue } : {}),
           estimatedDurationMinutes: input.durationMinutes,
@@ -298,6 +307,7 @@ export function TimelinePage() {
           version: payload.block.task.version,
           title: payload.title,
           priority: payload.priority,
+          categoryId: payload.categoryId,
           color: payload.color,
           iconType: payload.iconType,
           iconValue: payload.iconValue,
@@ -639,6 +649,7 @@ export function TimelinePage() {
           <TimelineSidePanel
             suggestedStart={suggestedStart}
             defaultDuration={defaultDuration}
+            categories={categoriesQuery.data ?? []}
             unscheduledTasks={unscheduled}
             submitting={createAndScheduleMutation.isPending}
             onAddNew={(payload) => createAndScheduleMutation.mutate(payload)}
@@ -686,6 +697,7 @@ export function TimelinePage() {
             <TimelineSidePanel
               suggestedStart={suggestedStart}
               defaultDuration={defaultDuration}
+              categories={categoriesQuery.data ?? []}
               unscheduledTasks={unscheduled}
               submitting={createAndScheduleMutation.isPending}
               onAddNew={(payload) => createAndScheduleMutation.mutate(payload)}
@@ -697,6 +709,7 @@ export function TimelinePage() {
 
       <TaskEditDialog
         block={editingBlock}
+        categories={categoriesQuery.data ?? []}
         checklistItems={editingBlock ? (tasksById.get(editingBlock.taskId)?.checklistItems ?? []) : []}
         saving={editBlockMutation.isPending}
         onClose={() => setEditingBlock(null)}

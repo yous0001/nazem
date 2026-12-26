@@ -200,6 +200,7 @@ export interface TimeBlockTaskSummary {
   title: string;
   status: TaskStatus;
   priority: TaskPriority;
+  categoryId: string | null;
   color: string | null;
   iconType: string | null;
   iconValue: string | null;

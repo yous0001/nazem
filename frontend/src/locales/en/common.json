@@ -314,6 +314,10 @@
     "none": "Uncategorized",
     "namePlaceholder": "e.g. Deep Work, Health, Study...",
     "add": "Add",
+    "manage": "Manage",
+    "created": "Category created.",
+    "deleted": "Category deleted.",
+    "error": "Could not update categories. Please try again.",
     "empty": "No categories yet. Create your first category above."
   },
   "landing": {

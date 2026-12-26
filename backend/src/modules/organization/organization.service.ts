@@ -98,11 +98,12 @@ export class OrganizationService {
   }
 
   public async createCategory(userId: string, dto: CreateCategoryDto): Promise<CategoryResponseDto> {
-    const space = await this.repository.findOwnedSpace(userId, dto.spaceId);
+    const spaceId = dto.spaceId ?? (await this.ensureDefaultSpace(userId));
+    const space = await this.repository.findOwnedSpace(userId, spaceId);
     if (!space) {
       throw new NotFoundException({ code: 'SPACE_NOT_FOUND', message: 'Space not found.' });
     }
-    const c = await this.repository.createCategory(userId, dto);
+    const c = await this.repository.createCategory(userId, { ...dto, spaceId });
     return { id: c.id, spaceId: c.spaceId, name: c.name, color: c.color, icon: c.icon };
   }
 

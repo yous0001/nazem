@@ -1,6 +1,7 @@
-import { CalendarDays, CalendarPlus, Clock, MousePointerClick } from 'lucide-react';
+import { CalendarDays, CalendarPlus, Clock, FolderKanban, MousePointerClick } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { TaskIcon, TaskIconPicker } from '../../components/shared';
 import {
   Alert,
@@ -15,7 +16,12 @@ import {
   TimePicker,
 } from '../../components/ui';
 import { cn } from '../../lib/cn';
-import type { TaskPriority, TaskResponse, TimeBlockKind } from '../../types/generated/api.types';
+import type {
+  CategoryResponse,
+  TaskPriority,
+  TaskResponse,
+  TimeBlockKind,
+} from '../../types/generated/api.types';
 import { STRUCTURED_COLORS, formatDurationLabel, minutesToHHMM } from './timeline-utils';
 
 const DURATION_PRESETS = [15, 30, 45, 60, 90, 120] as const;
@@ -26,6 +32,7 @@ type ScheduleMode = 'DURATION' | 'RANGE';
 interface TimelineSidePanelProps {
   suggestedStart: string;
   defaultDuration: number;
+  categories?: CategoryResponse[];
   unscheduledTasks: TaskResponse[];
   submitting: boolean;
   onAddNew: (payload: {
@@ -33,6 +40,7 @@ interface TimelineSidePanelProps {
     kind: TimeBlockKind;
     startTime: string;
     durationMinutes: number;
+    categoryId: string | null;
     color: string;
     iconValue: string | null;
     priority: TaskPriority;
@@ -58,6 +66,7 @@ function computeEndHHMM(startHHMM: string, durationMinutes: number): string {
 export function TimelineSidePanel({
   suggestedStart,
   defaultDuration,
+  categories = [],
   unscheduledTasks,
   submitting,
   onAddNew,
@@ -69,6 +78,7 @@ export function TimelineSidePanel({
   const [startTime, setStartTime] = useState(suggestedStart);
   const [durationMinutes, setDurationMinutes] = useState(defaultDuration);
   const [endTime, setEndTime] = useState(() => computeEndHHMM(suggestedStart, defaultDuration));
+  const [categoryId, setCategoryId] = useState<string>('');
   const [color, setColor] = useState<string>(STRUCTURED_COLORS[0]);
   const [iconValue, setIconValue] = useState<string | null>('sparkles');
   const [priority, setPriority] = useState<TaskPriority>('MEDIUM');
@@ -107,6 +117,7 @@ export function TimelineSidePanel({
       kind: 'TIMED',
       startTime,
       durationMinutes: effectiveDuration,
+      categoryId: categoryId || null,
       color,
       iconValue,
       priority,
@@ -248,6 +259,35 @@ export function TimelineSidePanel({
               <MousePointerClick className="h-3 w-3 text-[var(--accent)]" aria-hidden="true" />
               <span>{t('timeline.pickOnTimelineHint')}</span>
             </p>
+
+            {/* Category picker */}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--muted)]">
+                  <FolderKanban className="h-3 w-3" aria-hidden="true" />
+                  <span>{t('categories.label')}</span>
+                </span>
+                <Link
+                  to="/settings"
+                  className="text-[11px] font-medium text-[var(--accent)] hover:underline"
+                >
+                  {t('categories.manage')}
+                </Link>
+              </div>
+              <select
+                value={categoryId}
+                aria-label={t('categories.label')}
+                onChange={(e) => setCategoryId(e.target.value)}
+                className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3 text-xs text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+              >
+                <option value="">{t('categories.none')}</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </div>
 
             {/* Priority row */}
             <div className="flex flex-wrap gap-1">

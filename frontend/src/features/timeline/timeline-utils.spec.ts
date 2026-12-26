@@ -17,6 +17,7 @@ function makeBlock(id: string, startLocal: string, endLocal: string): TimeBlockR
       title: `Task ${id}`,
       status: 'PENDING',
       priority: 'MEDIUM',
+      categoryId: null,
       color: '#6366f1',
       iconType: null,
       iconValue: null,

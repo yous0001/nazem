@@ -40,9 +40,10 @@ export class CreateProjectDto {
 }
 
 export class CreateCategoryDto {
-  @ApiProperty({ format: 'uuid' })
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
   @IsUUID()
-  spaceId!: string;
+  spaceId?: string;
 
   @ApiProperty({ example: 'Deep Work' })
   @IsString()

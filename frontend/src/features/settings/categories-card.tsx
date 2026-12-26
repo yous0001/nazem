@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TaskIcon, TaskIconPicker } from '../../components/shared';
 import {
+  Alert,
   Button,
   Card,
   CardContent,
@@ -14,6 +15,7 @@ import {
 } from '../../components/ui';
 import { apiRequest } from '../../lib/api-client';
 import { cn } from '../../lib/cn';
+import { useToastStore } from '../../stores/toast.store';
 import type { CategoryResponse, SpaceResponse } from '../../types/generated/api.types';
 import { STRUCTURED_COLORS } from '../timeline/timeline-utils';
 
@@ -24,11 +26,13 @@ interface CategoriesCardProps {
 export function CategoriesCard({ accessToken }: CategoriesCardProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const showToast = useToastStore((state) => state.showToast);
 
   const [name, setName] = useState('');
   const [color, setColor] = useState<string>(STRUCTURED_COLORS[0]);
   const [icon, setIcon] = useState<string | null>('briefcase');
   const [showIcons, setShowIcons] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const spacesQuery = useQuery({
     queryKey: ['spaces'],
@@ -55,7 +59,7 @@ export function CategoriesCard({ accessToken }: CategoriesCardProps) {
         method: 'POST',
         accessToken,
         body: JSON.stringify({
-          spaceId: defaultSpaceId,
+          ...(defaultSpaceId ? { spaceId: defaultSpaceId } : {}),
           name: name.trim(),
           color,
           ...(icon ? { icon } : {}),
@@ -64,7 +68,12 @@ export function CategoriesCard({ accessToken }: CategoriesCardProps) {
     onSuccess: () => {
       setName('');
       setShowIcons(false);
+      setErrorMsg(null);
       invalidate();
+      showToast({ message: t('categories.created'), variant: 'success', durationMs: 2500 });
+    },
+    onError: (err: unknown) => {
+      setErrorMsg(err instanceof Error ? err.message : t('categories.error'));
     },
   });
 
@@ -74,12 +83,20 @@ export function CategoriesCard({ accessToken }: CategoriesCardProps) {
         method: 'DELETE',
         accessToken,
       }),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      setErrorMsg(null);
+      invalidate();
+      showToast({ message: t('categories.deleted'), variant: 'info', durationMs: 2500 });
+    },
+    onError: (err: unknown) => {
+      setErrorMsg(err instanceof Error ? err.message : t('categories.error'));
+    },
   });
 
   const handleCreate = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    if (!name.trim() || !defaultSpaceId) return;
+    if (!name.trim()) return;
+    setErrorMsg(null);
     createMutation.mutate();
   };
 
@@ -114,15 +131,13 @@ export function CategoriesCard({ accessToken }: CategoriesCardProps) {
                 maxLength={80}
               />
             </div>
-            <Button
-              type="submit"
-              loading={createMutation.isPending}
-              disabled={!name.trim() || !defaultSpaceId}
-            >
+            <Button type="submit" loading={createMutation.isPending} disabled={!name.trim()}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>{t('categories.add')}</span>
             </Button>
           </div>
+
+          {errorMsg && <Alert variant="danger">{errorMsg}</Alert>}
 
           <div className="flex flex-wrap items-center gap-1.5">
             {STRUCTURED_COLORS.map((swatch) => (

@@ -57,7 +57,10 @@ export class OrganizationRepository {
     });
   }
 
-  public createCategory(userId: string, dto: CreateCategoryDto): Promise<Category> {
+  public createCategory(
+    userId: string,
+    dto: CreateCategoryDto & { spaceId: string },
+  ): Promise<Category> {
     return this.prisma.category.create({
       data: { userId, spaceId: dto.spaceId, name: dto.name, color: dto.color, icon: dto.icon },
     });

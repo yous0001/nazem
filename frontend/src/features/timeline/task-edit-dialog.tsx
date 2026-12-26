@@ -1,10 +1,12 @@
-import { Check, Clock, X } from 'lucide-react';
+import { Check, Clock, FolderKanban, X } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { TaskIcon, TaskIconPicker } from '../../components/shared';
 import { Alert, Button, DurationPicker, Input, TimePicker } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import type {
+  CategoryResponse,
   ChecklistItemResponse,
   TaskPriority,
   TimeBlockResponse,
@@ -37,6 +39,7 @@ export interface TaskEditSavePayload {
   block: TimeBlockResponse;
   title: string;
   priority: TaskPriority;
+  categoryId: string | null;
   color: string;
   iconType: string | null;
   iconValue: string | null;
@@ -46,6 +49,7 @@ export interface TaskEditSavePayload {
 
 interface TaskEditDialogProps {
   block: TimeBlockResponse | null;
+  categories?: CategoryResponse[];
   checklistItems?: ChecklistItemResponse[];
   saving: boolean;
   onClose: () => void;
@@ -55,6 +59,7 @@ interface TaskEditDialogProps {
 
 export function TaskEditDialog({
   block,
+  categories = [],
   checklistItems = [],
   saving,
   onClose,
@@ -64,6 +69,7 @@ export function TaskEditDialog({
   const { t } = useTranslation();
   const [title, setTitle] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('MEDIUM');
+  const [categoryId, setCategoryId] = useState<string>('');
   const [color, setColor] = useState<string>(STRUCTURED_COLORS[0]);
   const [iconValue, setIconValue] = useState<string | null>(null);
   const [showIcons, setShowIcons] = useState(false);
@@ -78,6 +84,7 @@ export function TaskEditDialog({
     const dur = getDurationMinutes(block);
     setTitle(block.task.title);
     setPriority(block.task.priority);
+    setCategoryId(block.task.categoryId ?? '');
     setColor(block.task.color || STRUCTURED_COLORS[0]);
     setIconValue(block.task.iconValue);
     setShowIcons(false);
@@ -111,6 +118,7 @@ export function TaskEditDialog({
       block,
       title: trimmed,
       priority,
+      categoryId: categoryId || null,
       color,
       iconType: iconValue ? 'lucide' : null,
       iconValue,
@@ -241,6 +249,36 @@ export function TaskEditDialog({
               {isRangeInvalid && <Alert variant="danger">{t('timeline.invalidRange')}</Alert>}
             </div>
           )}
+
+          {/* Category */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--muted)]">
+                <FolderKanban className="h-3 w-3" aria-hidden="true" />
+                <span>{t('categories.label')}</span>
+              </span>
+              <Link
+                to="/settings"
+                onClick={onClose}
+                className="text-[11px] font-medium text-[var(--accent)] hover:underline"
+              >
+                {t('categories.manage')}
+              </Link>
+            </div>
+            <select
+              value={categoryId}
+              aria-label={t('categories.label')}
+              onChange={(e) => setCategoryId(e.target.value)}
+              className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3 text-xs text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+            >
+              <option value="">{t('categories.none')}</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+          </div>
 
           {/* Priority */}
           <div className="flex flex-wrap gap-1">
