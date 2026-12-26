@@ -445,6 +445,7 @@ export function DayTimelineCanvas({
             const done = block.task.status === 'COMPLETED';
             const accent = block.task.color || '#6366f1';
             const compact = height < 58;
+            const isTall = height >= 100;
 
             const startDateObj = new Date(
               y,
@@ -472,11 +473,19 @@ export function DayTimelineCanvas({
                   width: `calc(${widthPct}% - 4px)`,
                   insetInlineStart: `calc(${column * widthPct}%)`,
                 }}
-                className="pointer-events-none absolute flex items-center"
+                className={cn(
+                  'pointer-events-none absolute flex',
+                  isTall ? 'items-start' : 'items-center',
+                )}
               >
                 {/* Node + short connector anchored right on the central line (first column) */}
                 {column === 0 && (
-                  <div className="pointer-events-auto relative z-20 -ms-3.5 flex items-center">
+                  <div
+                    className={cn(
+                      'pointer-events-auto relative z-20 -ms-3.5 flex items-center',
+                      isTall && 'mt-3',
+                    )}
+                  >
                     <button
                       type="button"
                       aria-label={block.task.title}
@@ -522,14 +531,17 @@ export function DayTimelineCanvas({
                   style={{
                     height: '100%',
                     touchAction: isDragging ? 'none' : 'pan-y',
-                    background: `linear-gradient(125deg, ${accent}24 0%, var(--surface) 70%)`,
+                    background: isTall
+                      ? `linear-gradient(155deg, ${accent}28 0%, ${accent}0d 32%, var(--surface) 78%)`
+                      : `linear-gradient(125deg, ${accent}24 0%, var(--surface) 70%)`,
                     borderInlineStartColor: accent,
                     boxShadow: isDragging
                       ? `0 14px 32px -8px ${accent}55, inset 0 1px 0 rgb(255 255 255 / 0.14)`
                       : '0 2px 10px -4px rgb(0 0 0 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.08)',
                   }}
                   className={cn(
-                    'group pointer-events-auto relative flex min-w-0 flex-1 cursor-grab flex-col justify-center overflow-hidden rounded-2xl border border-s-[3px] px-3 py-2 backdrop-blur-md transition-shadow active:cursor-grabbing sm:pb-1.5 sm:pt-1',
+                    'group pointer-events-auto relative flex min-w-0 flex-1 cursor-grab flex-col overflow-hidden rounded-2xl border border-s-[3px] px-3.5 backdrop-blur-md transition-shadow active:cursor-grabbing',
+                    isTall ? 'justify-start py-3' : 'justify-center py-2 sm:pb-1.5 sm:pt-1',
                     column > 0 && 'ms-2',
                     isDragging
                       ? 'z-30 scale-[1.015] border-[var(--accent)] ring-1 ring-[var(--accent)]/40'

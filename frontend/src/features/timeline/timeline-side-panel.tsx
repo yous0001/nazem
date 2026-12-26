@@ -22,7 +22,7 @@ import type {
   TaskResponse,
   TimeBlockKind,
 } from '../../types/generated/api.types';
-import { STRUCTURED_COLORS, formatDurationLabel, minutesToHHMM } from './timeline-utils';
+import { STRUCTURED_COLORS, formatDurationLabel, formatTimeLabel, minutesToHHMM } from './timeline-utils';
 
 const DURATION_PRESETS = [15, 30, 45, 60, 90, 120] as const;
 const PRIORITIES: TaskPriority[] = ['LOW', 'MEDIUM', 'HIGH', 'URGENT'];
@@ -32,6 +32,8 @@ type ScheduleMode = 'DURATION' | 'RANGE';
 interface TimelineSidePanelProps {
   suggestedStart: string;
   defaultDuration: number;
+  use24h?: boolean;
+  locale?: string;
   categories?: CategoryResponse[];
   unscheduledTasks: TaskResponse[];
   submitting: boolean;
@@ -63,9 +65,16 @@ function computeEndHHMM(startHHMM: string, durationMinutes: number): string {
   return minutesToHHMM(toMinutes(startHHMM) + Math.max(5, durationMinutes));
 }
 
+function formatHHMM(hhmm: string, use24h: boolean, locale: string): string {
+  const [h, m] = hhmm.split(':').map(Number);
+  return formatTimeLabel(new Date(2026, 0, 1, h || 0, m || 0), use24h, locale);
+}
+
 export function TimelineSidePanel({
   suggestedStart,
   defaultDuration,
+  use24h = false,
+  locale = 'en-US',
   categories = [],
   unscheduledTasks,
   submitting,
@@ -81,6 +90,7 @@ export function TimelineSidePanel({
   const [categoryId, setCategoryId] = useState<string>('');
   const [color, setColor] = useState<string>(STRUCTURED_COLORS[0]);
   const [iconValue, setIconValue] = useState<string | null>('sparkles');
+  const [showIcons, setShowIcons] = useState(false);
   const [priority, setPriority] = useState<TaskPriority>('MEDIUM');
   const [saveToTasks, setSaveToTasks] = useState(false);
 
@@ -142,21 +152,45 @@ export function TimelineSidePanel({
             </span>
             {!isRangeInvalid && (
               <Badge variant="accent" className="tabular-nums">
-                {t('timeline.endsAt', { start: startTime, end: previewEnd })} ·{' '}
-                {formatDurationLabel(effectiveDuration)}
+                {t('timeline.endsAt', {
+                  start: formatHHMM(startTime, use24h, locale),
+                  end: formatHHMM(previewEnd, use24h, locale),
+                })}{' '}
+                · {formatDurationLabel(effectiveDuration)}
               </Badge>
             )}
           </CardTitle>
         </CardHeader>
 
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-3.5">
-            <Input
-              value={title}
-              placeholder={t('tasks.newPlaceholder')}
-              className="text-base sm:text-sm"
-              onChange={(e) => setTitle(e.target.value)}
-            />
+          <form onSubmit={handleSubmit} className="space-y-3">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowIcons((prev) => !prev)}
+                title={t('timeline.iconLabel')}
+                aria-label={t('timeline.iconLabel')}
+                style={{ backgroundColor: `${color}22`, color, borderColor: `${color}66` }}
+                className={cn(
+                  'flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border transition-all hover:scale-105',
+                  showIcons && 'ring-2 ring-[var(--ring)] ring-offset-2 ring-offset-[var(--surface)]',
+                )}
+              >
+                <TaskIcon name={iconValue} className="h-4 w-4" fallback={CalendarPlus} />
+              </button>
+              <div className="min-w-0 flex-1">
+                <Input
+                  value={title}
+                  placeholder={t('tasks.newPlaceholder')}
+                  className="text-base sm:text-sm"
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+              </div>
+            </div>
+
+            {showIcons && (
+              <TaskIconPicker value={iconValue} color={color} onChange={setIconValue} />
+            )}
 
             {/* Clean 2-way Mode Switch: Duration / From – To */}
             <div className="grid grid-cols-2 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-1">
@@ -206,20 +240,20 @@ export function TimelineSidePanel({
                     minuteStep={15}
                     onChange={handleDurationChange}
                   />
-                  <div className="grid grid-cols-3 gap-1.5 pt-0.5">
+                  <div className="grid grid-cols-3 gap-1 pt-0.5 sm:grid-cols-6">
                     {DURATION_PRESETS.map((min) => (
                       <button
                         key={min}
                         type="button"
                         onClick={() => handleDurationChange(min)}
                         className={cn(
-                          'cursor-pointer rounded-lg border py-1.5 text-xs font-semibold tabular-nums transition-all',
+                          'cursor-pointer rounded-lg border py-1 text-[11px] font-semibold tabular-nums transition-all',
                           durationMinutes === min
                             ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
                             : 'border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]',
                         )}
                       >
-                        {formatDurationLabel(min)}
+                        {min === 90 ? '1.5h' : formatDurationLabel(min)}
                       </button>
                     ))}
                   </div>
@@ -331,15 +365,7 @@ export function TimelineSidePanel({
               </div>
             </div>
 
-            {/* Icon picker */}
-            <div className="space-y-1.5 pt-0.5">
-              <span className="text-[11px] font-medium text-[var(--muted)]">
-                {t('timeline.iconLabel')}
-              </span>
-              <TaskIconPicker value={iconValue} color={color} onChange={setIconValue} />
-            </div>
-
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--muted)]">
+            <label className="flex cursor-pointer items-center gap-2 pt-0.5 text-xs text-[var(--muted)]">
               <input
                 type="checkbox"
                 checked={saveToTasks}

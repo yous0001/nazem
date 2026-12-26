@@ -649,6 +649,8 @@ export function TimelinePage() {
           <TimelineSidePanel
             suggestedStart={suggestedStart}
             defaultDuration={defaultDuration}
+            use24h={use24h}
+            locale={locale}
             categories={categoriesQuery.data ?? []}
             unscheduledTasks={unscheduled}
             submitting={createAndScheduleMutation.isPending}
@@ -697,6 +699,8 @@ export function TimelinePage() {
             <TimelineSidePanel
               suggestedStart={suggestedStart}
               defaultDuration={defaultDuration}
+              use24h={use24h}
+              locale={locale}
               categories={categoriesQuery.data ?? []}
               unscheduledTasks={unscheduled}
               submitting={createAndScheduleMutation.isPending}
