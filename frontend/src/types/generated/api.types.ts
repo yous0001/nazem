@@ -165,6 +165,23 @@ export interface DuplicateTimeBlockRequest {
   cloneTask?: boolean;
 }
 
+export interface DuplicateDayRequest {
+  sourceDate: string;
+  sourceStartAt: string;
+  sourceEndAt: string;
+  targetDates: string[];
+  blockIds?: string[];
+  cloneTask?: boolean;
+  skipExisting?: boolean;
+  timezone?: string;
+}
+
+export interface DuplicateDayResponse {
+  createdCount: number;
+  skippedCount: number;
+  targetDatesCount: number;
+}
+
 export interface UpdateTaskRequest {
   version: number;
   title?: string;

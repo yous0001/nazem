@@ -22,6 +22,16 @@ export type TimeBlockWithTask = Prisma.TimeBlockGetPayload<{
   include: typeof TIME_BLOCK_INCLUDE;
 }>;
 
+export interface BulkDuplicateEntry {
+  sourceTaskId: string;
+  title: string;
+  kind: 'TIMED' | 'ALL_DAY';
+  startAt: Date | null;
+  endAt: Date | null;
+  localDate: Date | null;
+  timezone: string;
+}
+
 @Injectable()
 export class SchedulingRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -146,5 +156,120 @@ export class SchedulingRepository {
       where: { id: blockId, userId },
     });
     return res.count === 1;
+  }
+
+  public async duplicateEntriesBatch(
+    userId: string,
+    entries: BulkDuplicateEntry[],
+    cloneTask: boolean,
+    skipExisting: boolean,
+  ): Promise<{ createdCount: number; skippedCount: number }> {
+    if (entries.length === 0) {
+      return { createdCount: 0, skippedCount: 0 };
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const existingKeys = new Set<string>();
+      if (skipExisting) {
+        const timedStarts = entries
+          .map((e) => e.startAt)
+          .filter((d): d is Date => d !== null);
+        const allDayDates = entries
+          .map((e) => e.localDate)
+          .filter((d): d is Date => d !== null);
+
+        const existingOr: Prisma.TimeBlockWhereInput[] = [];
+        if (timedStarts.length > 0) {
+          existingOr.push({ kind: 'TIMED', startAt: { in: timedStarts } });
+        }
+        if (allDayDates.length > 0) {
+          existingOr.push({ kind: 'ALL_DAY', localDate: { in: allDayDates } });
+        }
+
+        if (existingOr.length > 0) {
+          const existing = await tx.timeBlock.findMany({
+            where: { userId, OR: existingOr },
+            select: {
+              kind: true,
+              startAt: true,
+              localDate: true,
+              task: { select: { title: true } },
+            },
+          });
+          for (const row of existing) {
+            const stamp =
+              row.kind === 'TIMED'
+                ? row.startAt?.toISOString() ?? ''
+                : row.localDate?.toISOString().slice(0, 10) ?? '';
+            existingKeys.add(`${row.kind}|${stamp}|${row.task.title.toLowerCase()}`);
+          }
+        }
+      }
+
+      const uniqueTaskIds = Array.from(new Set(entries.map((e) => e.sourceTaskId)));
+      const sourceTasks = cloneTask
+        ? await tx.task.findMany({ where: { userId, id: { in: uniqueTaskIds } } })
+        : [];
+      const sourceTaskMap = new Map(sourceTasks.map((t) => [t.id, t]));
+
+      let createdCount = 0;
+      let skippedCount = 0;
+
+      for (const entry of entries) {
+        const stamp =
+          entry.kind === 'TIMED'
+            ? entry.startAt?.toISOString() ?? ''
+            : entry.localDate?.toISOString().slice(0, 10) ?? '';
+        const dedupeKey = `${entry.kind}|${stamp}|${entry.title.toLowerCase()}`;
+
+        if (skipExisting && existingKeys.has(dedupeKey)) {
+          skippedCount += 1;
+          continue;
+        }
+
+        let targetTaskId = entry.sourceTaskId;
+        if (cloneTask) {
+          const sourceTask = sourceTaskMap.get(entry.sourceTaskId);
+          if (!sourceTask) {
+            skippedCount += 1;
+            continue;
+          }
+          const cloned = await tx.task.create({
+            data: {
+              userId,
+              spaceId: sourceTask.spaceId,
+              projectId: sourceTask.projectId,
+              categoryId: sourceTask.categoryId,
+              title: sourceTask.title,
+              description: sourceTask.description,
+              priority: sourceTask.priority,
+              status: 'PENDING',
+              estimatedDurationMinutes: sourceTask.estimatedDurationMinutes,
+              color: sourceTask.color,
+              iconType: sourceTask.iconType,
+              iconValue: sourceTask.iconValue,
+            },
+            select: { id: true },
+          });
+          targetTaskId = cloned.id;
+        }
+
+        await tx.timeBlock.create({
+          data: {
+            userId,
+            taskId: targetTaskId,
+            kind: entry.kind,
+            startAt: entry.startAt,
+            endAt: entry.endAt,
+            localDate: entry.localDate,
+            timezone: entry.timezone,
+          },
+        });
+        existingKeys.add(dedupeKey);
+        createdCount += 1;
+      }
+
+      return { createdCount, skippedCount };
+    });
   }
 }

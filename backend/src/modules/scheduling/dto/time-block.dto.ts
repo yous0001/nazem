@@ -1,6 +1,20 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { TaskPriority, TaskStatus, TimeBlockKind } from '@prisma/client';
-import { IsDateString, IsEnum, IsInt, IsOptional, IsString, IsUUID, Matches, MaxLength, Min } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsBoolean,
+  IsDateString,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -108,6 +122,55 @@ export class DuplicateTimeBlockDto {
   @ApiPropertyOptional({ default: true, description: 'Also clone the underlying task as a fresh copy' })
   @IsOptional()
   cloneTask?: boolean;
+}
+
+export class DuplicateDayDto {
+  @ApiProperty({ example: '2026-12-26' })
+  @Matches(DATE_ONLY)
+  sourceDate!: string;
+
+  @ApiProperty({ example: '2026-12-25T22:00:00.000Z' })
+  @IsDateString()
+  sourceStartAt!: string;
+
+  @ApiProperty({ example: '2026-12-26T21:59:59.999Z' })
+  @IsDateString()
+  sourceEndAt!: string;
+
+  @ApiProperty({ type: [String], example: ['2026-12-27', '2026-12-29'] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(60)
+  @Matches(DATE_ONLY, { each: true })
+  targetDates!: string[];
+
+  @ApiPropertyOptional({ type: [String], description: 'Optional subset of time block IDs to copy' })
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
+  blockIds?: string[];
+
+  @ApiPropertyOptional({ default: true })
+  @IsOptional()
+  @IsBoolean()
+  cloneTask?: boolean;
+
+  @ApiPropertyOptional({ default: true })
+  @IsOptional()
+  @IsBoolean()
+  skipExisting?: boolean;
+
+  @ApiPropertyOptional({ example: 'Africa/Cairo' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  timezone?: string;
+}
+
+export class DuplicateDayResponseDto {
+  @ApiProperty() createdCount!: number;
+  @ApiProperty() skippedCount!: number;
+  @ApiProperty() targetDatesCount!: number;
 }
 
 export class TimeBlockTaskSummaryDto {

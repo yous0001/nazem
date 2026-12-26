@@ -13,6 +13,7 @@ describe('SchedulingService', () => {
       listBlocks: jest.fn(),
       createBlock: jest.fn(),
       duplicateBlockWithOptionalTask: jest.fn(),
+      duplicateEntriesBatch: jest.fn(),
       updateBlockWithVersion: jest.fn(),
       deleteBlock: jest.fn(),
     } as unknown as jest.Mocked<SchedulingRepository>;
@@ -180,6 +181,90 @@ describe('SchedulingService', () => {
         startAt: end,
         endAt: new Date('2026-12-26T11:00:00.000Z'),
       }),
+    );
+  });
+
+  it('duplicates a day’s selected blocks to multiple target dates while skipping sourceDate', async () => {
+    const { service, repository } = createService();
+    const base = {
+      userId: 'u1',
+      localDate: null,
+      timezone: 'UTC',
+      notifiedAt: null,
+      version: 1,
+      createdAt: new Date('2026-12-26T00:00:00.000Z'),
+      updatedAt: new Date('2026-12-26T00:00:00.000Z'),
+    };
+    repository.listBlocks.mockResolvedValue([
+      {
+        ...base,
+        id: 'b1',
+        taskId: 't1',
+        kind: 'TIMED',
+        startAt: new Date('2026-12-26T09:00:00.000Z'),
+        endAt: new Date('2026-12-26T10:00:00.000Z'),
+        task: {
+          id: 't1',
+          title: 'Morning workout',
+          status: 'PENDING',
+          priority: 'HIGH',
+          color: '#10b981',
+          iconType: 'lucide',
+          iconValue: 'Dumbbell',
+          version: 1,
+        },
+      },
+      {
+        ...base,
+        id: 'b2',
+        taskId: 't2',
+        kind: 'TIMED',
+        startAt: new Date('2026-12-26T11:00:00.000Z'),
+        endAt: new Date('2026-12-26T12:00:00.000Z'),
+        task: {
+          id: 't2',
+          title: 'Standup',
+          status: 'PENDING',
+          priority: 'MEDIUM',
+          color: '#6366f1',
+          iconType: null,
+          iconValue: null,
+          version: 1,
+        },
+      },
+    ]);
+    repository.duplicateEntriesBatch.mockResolvedValue({ createdCount: 2, skippedCount: 0 });
+
+    const res = await service.duplicateDay('u1', {
+      sourceDate: '2026-12-26',
+      sourceStartAt: '2026-12-26T00:00:00.000Z',
+      sourceEndAt: '2026-12-26T23:59:59.999Z',
+      targetDates: ['2026-12-26', '2026-12-28', '2026-12-30'],
+      blockIds: ['b1'],
+      cloneTask: true,
+      skipExisting: true,
+      timezone: 'UTC',
+    });
+
+    expect(res).toEqual({ createdCount: 2, skippedCount: 0, targetDatesCount: 2 });
+    expect(repository.duplicateEntriesBatch).toHaveBeenCalledWith(
+      'u1',
+      [
+        expect.objectContaining({
+          sourceTaskId: 't1',
+          title: 'Morning workout',
+          startAt: new Date('2026-12-28T09:00:00.000Z'),
+          endAt: new Date('2026-12-28T10:00:00.000Z'),
+        }),
+        expect.objectContaining({
+          sourceTaskId: 't1',
+          title: 'Morning workout',
+          startAt: new Date('2026-12-30T09:00:00.000Z'),
+          endAt: new Date('2026-12-30T10:00:00.000Z'),
+        }),
+      ],
+      true,
+      true,
     );
   });
 });

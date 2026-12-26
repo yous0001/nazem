@@ -16,6 +16,8 @@ import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import type { AuthenticatedUser } from '../../../common/types/auth.types';
 import {
   CreateTimeBlockDto,
+  DuplicateDayDto,
+  DuplicateDayResponseDto,
   DuplicateTimeBlockDto,
   QueryTimeBlocksDto,
   TimeBlockResponseDto,
@@ -59,6 +61,16 @@ export class SchedulingController {
     @Body() dto: UpdateTimeBlockDto,
   ): Promise<TimeBlockResponseDto> {
     return this.service.updateBlock(user.id, id, dto);
+  }
+
+  @Post('duplicate-day')
+  @ApiOperation({ summary: 'Duplicate a day’s scheduled blocks to multiple target dates' })
+  @ApiOkResponse({ type: DuplicateDayResponseDto })
+  public duplicateDay(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: DuplicateDayDto,
+  ): Promise<DuplicateDayResponseDto> {
+    return this.service.duplicateDay(user.id, dto);
   }
 
   @Post(':id/duplicate')

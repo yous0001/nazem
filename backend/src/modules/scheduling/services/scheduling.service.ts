@@ -7,12 +7,19 @@ import {
 import type { TimeBlockKind } from '@prisma/client';
 import type {
   CreateTimeBlockDto,
+  DuplicateDayDto,
+  DuplicateDayResponseDto,
   DuplicateTimeBlockDto,
   QueryTimeBlocksDto,
   TimeBlockResponseDto,
   UpdateTimeBlockDto,
 } from '../dto/time-block.dto';
-import { SchedulingRepository, type TimeBlockWithTask } from '../repositories/scheduling.repository';
+import {
+  type BulkDuplicateEntry,
+  SchedulingRepository,
+  type TimeBlockWithTask,
+} from '../repositories/scheduling.repository';
+import { shiftInstantToLocalDate } from '../utils/date-shift.util';
 
 function computeOverlapIds(blocks: TimeBlockWithTask[]): Set<string> {
   const timed = blocks.filter(
@@ -212,6 +219,75 @@ export class SchedulingService {
     );
 
     return toResponse(created, new Set());
+  }
+
+  public async duplicateDay(
+    userId: string,
+    dto: DuplicateDayDto,
+  ): Promise<DuplicateDayResponseDto> {
+    const sourceBlocks = await this.repository.listBlocks(userId, {
+      startAt: dto.sourceStartAt,
+      endAt: dto.sourceEndAt,
+      localDate: dto.sourceDate,
+    });
+
+    const filterIds = dto.blockIds && dto.blockIds.length > 0 ? new Set(dto.blockIds) : null;
+    const selectedBlocks = filterIds
+      ? sourceBlocks.filter((b) => filterIds.has(b.id))
+      : sourceBlocks;
+
+    const uniqueTargets = Array.from(new Set(dto.targetDates)).filter(
+      (date) => date !== dto.sourceDate,
+    );
+
+    if (selectedBlocks.length === 0 || uniqueTargets.length === 0) {
+      return { createdCount: 0, skippedCount: 0, targetDatesCount: uniqueTargets.length };
+    }
+
+    const entries: BulkDuplicateEntry[] = [];
+    for (const targetDate of uniqueTargets) {
+      for (const block of selectedBlocks) {
+        const tz = dto.timezone ?? block.timezone;
+        if (block.kind === 'ALL_DAY') {
+          entries.push({
+            sourceTaskId: block.taskId,
+            title: block.task.title,
+            kind: 'ALL_DAY',
+            startAt: null,
+            endAt: null,
+            localDate: new Date(`${targetDate}T00:00:00.000Z`),
+            timezone: tz,
+          });
+          continue;
+        }
+        if (!block.startAt || !block.endAt) continue;
+        const durationMs = block.endAt.getTime() - block.startAt.getTime();
+        const shiftedStart = shiftInstantToLocalDate(block.startAt, targetDate, tz);
+        const shiftedEnd = new Date(shiftedStart.getTime() + durationMs);
+        entries.push({
+          sourceTaskId: block.taskId,
+          title: block.task.title,
+          kind: 'TIMED',
+          startAt: shiftedStart,
+          endAt: shiftedEnd,
+          localDate: null,
+          timezone: tz,
+        });
+      }
+    }
+
+    const result = await this.repository.duplicateEntriesBatch(
+      userId,
+      entries,
+      dto.cloneTask !== false,
+      dto.skipExisting !== false,
+    );
+
+    return {
+      createdCount: result.createdCount,
+      skippedCount: result.skippedCount,
+      targetDatesCount: uniqueTargets.length,
+    };
   }
 
   private validateKindPayload(

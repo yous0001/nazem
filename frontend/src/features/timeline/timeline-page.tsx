@@ -1,5 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CalendarArrowUp, Check, Clock, Lock, Plus, Trash2, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  CalendarArrowUp,
+  Check,
+  Clock,
+  Copy,
+  Lock,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -15,6 +25,8 @@ import type {
   ChecklistItemResponse,
   CreateTaskRequest,
   CreateTimeBlockRequest,
+  DuplicateDayRequest,
+  DuplicateDayResponse,
   DuplicateTimeBlockRequest,
   PreferencesResponse,
   TaskPriority,
@@ -25,6 +37,7 @@ import type {
   UpdateTimeBlockRequest,
 } from '../../types/generated/api.types';
 import { DayTimelineCanvas } from './day-timeline-canvas';
+import { DuplicateDayDialog } from './duplicate-day-dialog';
 import { TaskEditDialog, type TaskEditSavePayload } from './task-edit-dialog';
 import { TimelineSidePanel } from './timeline-side-panel';
 import {
@@ -57,6 +70,7 @@ export function TimelinePage() {
   const [selectedStart, setSelectedStart] = useState<string | null>(null);
   const [conflictMsg, setConflictMsg] = useState<string | null>(null);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [duplicateDayOpen, setDuplicateDayOpen] = useState(false);
   const [editingBlock, setEditingBlock] = useState<TimeBlockResponse | null>(null);
 
   const prefsQuery = useQuery({
@@ -207,6 +221,35 @@ export function TimelinePage() {
         body: JSON.stringify(payload),
       }),
     onSuccess: invalidate,
+  });
+
+  const duplicateDayMutation = useMutation({
+    mutationFn: (payload: DuplicateDayRequest) =>
+      apiRequest<DuplicateDayResponse>('/time-blocks/duplicate-day', {
+        method: 'POST',
+        accessToken,
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: (res) => {
+      setDuplicateDayOpen(false);
+      invalidate();
+      showToast({
+        message:
+          res.skippedCount > 0
+            ? t('timeline.duplicateSuccessSkipped', {
+                created: res.createdCount,
+                days: res.targetDatesCount,
+                skipped: res.skippedCount,
+              })
+            : t('timeline.duplicateSuccess', {
+                created: res.createdCount,
+                days: res.targetDatesCount,
+              }),
+        variant: 'success',
+        durationMs: 3500,
+      });
+    },
+    onError: handleConflict,
   });
 
   const updateBlockMutation = useMutation({
@@ -473,9 +516,17 @@ export function TimelinePage() {
           </div>
         }
         actions={
-          <Button variant="outline" size="sm" onClick={() => navigate('/today')}>
-            {t('timeline.todayBtn')}
-          </Button>
+          <div className="flex items-center gap-2">
+            {allBlocks.length > 0 && (
+              <Button variant="outline" size="sm" onClick={() => setDuplicateDayOpen(true)}>
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t('timeline.duplicateDay')}</span>
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={() => navigate('/today')}>
+              {t('timeline.todayBtn')}
+            </Button>
+          </div>
         }
       />
 
@@ -652,6 +703,30 @@ export function TimelinePage() {
         onSave={(payload) => editBlockMutation.mutate(payload)}
         onToggleChecklist={(taskId, itemId, isCompleted) =>
           toggleChecklistMutation.mutate({ taskId, itemId, isCompleted })
+        }
+      />
+
+      <DuplicateDayDialog
+        open={duplicateDayOpen}
+        sourceDate={dateKey}
+        formattedDate={formattedTitle}
+        blocks={allBlocks}
+        firstDayOfWeek={firstDayOfWeek}
+        locale={locale}
+        use24h={use24h}
+        submitting={duplicateDayMutation.isPending}
+        onClose={() => setDuplicateDayOpen(false)}
+        onSubmit={(payload) =>
+          duplicateDayMutation.mutate({
+            sourceDate: dateKey,
+            sourceStartAt: bounds.startAt,
+            sourceEndAt: bounds.endAt,
+            targetDates: payload.targetDates,
+            blockIds: payload.blockIds,
+            cloneTask: true,
+            skipExisting: payload.skipExisting,
+            timezone,
+          })
         }
       />
     </div>
