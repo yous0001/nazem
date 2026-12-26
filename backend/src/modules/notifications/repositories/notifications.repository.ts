@@ -10,6 +10,8 @@ export interface DueTimeBlockRecord {
   timezone: string;
   taskTitle: string;
   taskPriority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+  taskIconValue: string | null;
+  categoryName: string | null;
   language: string;
   notificationsEnabled: boolean;
   reminderMinutesBefore: number;
@@ -79,7 +81,14 @@ export class NotificationsRepository {
         startAt: true,
         endAt: true,
         timezone: true,
-        task: { select: { title: true, priority: true } },
+        task: {
+          select: {
+            title: true,
+            priority: true,
+            iconValue: true,
+            category: { select: { name: true } },
+          },
+        },
         user: {
           select: {
             preferences: {
@@ -107,6 +116,8 @@ export class NotificationsRepository {
         timezone: b.timezone,
         taskTitle: b.task.title,
         taskPriority: b.task.priority,
+        taskIconValue: b.task.iconValue,
+        categoryName: b.task.category?.name ?? null,
         language: b.user.preferences?.language ?? 'en',
         notificationsEnabled: b.user.preferences?.notificationsEnabled ?? true,
         reminderMinutesBefore: b.user.preferences?.reminderMinutesBefore ?? 10,

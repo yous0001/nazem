@@ -17,6 +17,7 @@ import {
   type DueTimeBlockRecord,
   NotificationsRepository,
 } from '../repositories/notifications.repository';
+import { getTaskIconEmoji } from '../utils/task-icon-emoji.util';
 
 function toMinutesHHMM(hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number);
@@ -58,29 +59,29 @@ function buildReminderPayload(block: DueTimeBlockRecord, minutesUntilStart: numb
   const lead = Math.max(1, Math.ceil(minutesUntilStart));
   const duration = formatDurationShort(block.startAt, block.endAt, isArabic);
   const isHighPriority = block.taskPriority === 'HIGH' || block.taskPriority === 'URGENT';
+  const iconEmoji = getTaskIconEmoji(block.taskIconValue, startingNow ? '⏰' : '⏳');
 
-  const title = isArabic
+  const timingLabel = isArabic
     ? startingNow
-      ? `⏰ يبدأ الآن · نظم${duration ? ` (${duration})` : ''}`
-      : `⏳ بعد ${lead} د · نظم${duration ? ` (${duration})` : ''}`
+      ? 'يبدأ الآن'
+      : `بعد ${lead} د`
     : startingNow
-      ? `⏰ Starting now · Nazem${duration ? ` (${duration})` : ''}`
-      : `⏳ In ${lead}m · Nazem${duration ? ` (${duration})` : ''}`;
+      ? 'Starting now'
+      : `In ${lead}m`;
 
-  const priorityTag =
-    block.taskPriority === 'URGENT'
-      ? isArabic
-        ? ' • عاجلة'
-        : ' • Urgent'
-      : block.taskPriority === 'HIGH'
-        ? isArabic
-          ? ' • أولوية عالية'
-          : ' • High priority'
-        : '';
+  const title = `${iconEmoji} ${block.taskTitle}`;
+  const details: string[] = [timingLabel];
+  if (duration) details.push(duration);
+  if (block.categoryName) details.push(block.categoryName);
+  if (block.taskPriority === 'URGENT') {
+    details.push(isArabic ? 'عاجلة' : 'Urgent');
+  } else if (block.taskPriority === 'HIGH') {
+    details.push(isArabic ? 'أولوية عالية' : 'High priority');
+  }
 
   return {
     title,
-    body: `${block.taskTitle}${priorityTag}`,
+    body: details.join(' • '),
     url: '/today',
     tag: `block-${block.id}`,
     requireInteraction: isHighPriority,

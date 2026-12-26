@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { formatLocalDateKey } from '../../features/timeline/timeline-utils';
+import { getTaskIconEmoji } from '../../lib/task-icon-emoji';
 import { useAuthStore } from '../../stores/auth.store';
 import { useToastStore } from '../../stores/toast.store';
 import type { PreferencesResponse, TimeBlockResponse } from '../../types/generated/api.types';
@@ -40,13 +41,14 @@ export function ReminderWatcher() {
         const minutesUntil = (new Date(block.startAt).getTime() - nowMs) / 60_000;
         if (minutesUntil <= leadMinutes && minutesUntil >= -2) {
           alertedRef.current.add(block.id);
+          const emoji = getTaskIconEmoji(block.task.iconValue, minutesUntil <= 0.5 ? '⏰' : '⏳');
           const message = isArabic
             ? minutesUntil <= 0.5
-              ? `⏰ يبدأ الآن: ${block.task.title}`
-              : `⏳ بعد ${Math.ceil(minutesUntil)} د: ${block.task.title}`
+              ? `${emoji} يبدأ الآن: ${block.task.title}`
+              : `${emoji} بعد ${Math.ceil(minutesUntil)} د: ${block.task.title}`
             : minutesUntil <= 0.5
-              ? `⏰ Starting now: ${block.task.title}`
-              : `⏳ In ${Math.ceil(minutesUntil)}m: ${block.task.title}`;
+              ? `${emoji} Starting now: ${block.task.title}`
+              : `${emoji} In ${Math.ceil(minutesUntil)}m: ${block.task.title}`;
 
           showToast({
             message,

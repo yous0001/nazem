@@ -20,7 +20,19 @@ import { cn } from '../../lib/cn';
 import { useAuthStore } from '../../stores/auth.store';
 import { useToastStore } from '../../stores/toast.store';
 import type { FocusSessionResponse, TaskResponse } from '../../types/generated/api.types';
+import { FocusFlipClock } from './focus-flip-clock';
 import { FocusTimerRing } from './focus-timer-ring';
+
+type TimerStyle = 'ring' | 'flip';
+const STYLE_STORAGE_KEY = 'nazem.focus-style';
+
+function readTimerStyle(): TimerStyle {
+  try {
+    return localStorage.getItem(STYLE_STORAGE_KEY) === 'flip' ? 'flip' : 'ring';
+  } catch {
+    return 'ring';
+  }
+}
 
 const PRESETS = [15, 25, 45, 60] as const;
 
@@ -54,8 +66,18 @@ export function FocusPage() {
   const [duration, setDuration] = useState<number>(25);
   const [selectedTaskId, setSelectedTaskId] = useState<string>('');
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [timerStyle, setTimerStyle] = useState<TimerStyle>(() => readTimerStyle());
   const [elapsed, setElapsed] = useState(0);
   const completedRef = useRef<string | null>(null);
+
+  const changeTimerStyle = (next: TimerStyle): void => {
+    setTimerStyle(next);
+    try {
+      localStorage.setItem(STYLE_STORAGE_KEY, next);
+    } catch {
+      // Ignore storage errors cleanly.
+    }
+  };
 
   const activeQuery = useQuery({
     queryKey: ['focus', 'active'],
@@ -216,12 +238,49 @@ export function FocusPage() {
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="surface-glass lg:col-span-7">
           <CardContent className="flex flex-col items-center gap-6 p-6 sm:p-8">
-            <FocusTimerRing
-              remainingSeconds={remainingSeconds}
-              totalSeconds={totalSeconds}
-              statusLabel={statusLabel}
-              active={active?.status === 'ACTIVE'}
-            />
+            {/* Timer Style Switch: Ring | Flip Clock */}
+            <div className="grid w-full max-w-[240px] grid-cols-2 gap-1 rounded-xl bg-[var(--surface-subtle)] p-1">
+              <button
+                type="button"
+                onClick={() => changeTimerStyle('ring')}
+                className={cn(
+                  'cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition-all',
+                  timerStyle === 'ring'
+                    ? 'bg-[var(--surface)] text-[var(--text)] shadow-sm'
+                    : 'text-[var(--muted)] hover:text-[var(--text)]',
+                )}
+              >
+                {t('focus.styleRing')}
+              </button>
+              <button
+                type="button"
+                onClick={() => changeTimerStyle('flip')}
+                className={cn(
+                  'cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition-all',
+                  timerStyle === 'flip'
+                    ? 'bg-[var(--surface)] text-[var(--text)] shadow-sm'
+                    : 'text-[var(--muted)] hover:text-[var(--text)]',
+                )}
+              >
+                {t('focus.styleFlip')}
+              </button>
+            </div>
+
+            {timerStyle === 'flip' ? (
+              <FocusFlipClock
+                remainingSeconds={remainingSeconds}
+                statusLabel={statusLabel}
+                active={active?.status === 'ACTIVE'}
+                syncKey={active ? `${active.id}-${active.status}-${active.elapsedSeconds}` : `idle-${duration}`}
+              />
+            ) : (
+              <FocusTimerRing
+                remainingSeconds={remainingSeconds}
+                totalSeconds={totalSeconds}
+                statusLabel={statusLabel}
+                active={active?.status === 'ACTIVE'}
+              />
+            )}
 
             {active?.task && (
               <div className="flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-3.5 py-1.5 text-xs font-medium text-[var(--text)]">
