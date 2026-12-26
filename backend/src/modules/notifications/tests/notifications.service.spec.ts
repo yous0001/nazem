@@ -26,7 +26,22 @@ describe('NotificationsService', () => {
   it('dispatches due reminders and marks blocks notified', async () => {
     const repo = {
       listDueBlocks: jest.fn().mockResolvedValue([
-        { id: 'b1', userId: 'u1', startAt: new Date(), taskTitle: 'Deep work' },
+        {
+          id: 'b1',
+          userId: 'u1',
+          startAt: new Date(Date.now() + 5 * 60_000),
+          taskTitle: 'Deep work',
+          notificationsEnabled: true,
+          reminderMinutesBefore: 10,
+        },
+        {
+          id: 'b2',
+          userId: 'u1',
+          startAt: new Date(Date.now() + 25 * 60_000),
+          taskTitle: 'Later task',
+          notificationsEnabled: true,
+          reminderMinutesBefore: 10,
+        },
       ]),
       listUserSubscriptions: jest.fn().mockResolvedValue([
         { endpoint: 'https://push.example/1', p256dh: 'p', auth: 'a' },
@@ -43,8 +58,9 @@ describe('NotificationsService', () => {
     const service = new NotificationsService(repo, provider, options);
     const res = await service.dispatchDueReminders('super-secret');
 
-    expect(res).toEqual({ checked: 1, sent: 1, expiredRemoved: 0 });
+    expect(res).toEqual({ checked: 2, sent: 1, expiredRemoved: 0 });
     expect(provider.sendPush).toHaveBeenCalledTimes(1);
     expect(repo.markBlockNotified).toHaveBeenCalledWith('b1');
+    expect(repo.markBlockNotified).not.toHaveBeenCalledWith('b2');
   });
 });

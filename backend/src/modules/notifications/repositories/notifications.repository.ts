@@ -7,6 +7,8 @@ export interface DueTimeBlockRecord {
   userId: string;
   startAt: Date;
   taskTitle: string;
+  notificationsEnabled: boolean;
+  reminderMinutesBefore: number;
 }
 
 @Injectable()
@@ -69,6 +71,16 @@ export class NotificationsRepository {
         userId: true,
         startAt: true,
         task: { select: { title: true } },
+        user: {
+          select: {
+            preferences: {
+              select: {
+                notificationsEnabled: true,
+                reminderMinutesBefore: true,
+              },
+            },
+          },
+        },
       },
     });
 
@@ -79,6 +91,8 @@ export class NotificationsRepository {
         userId: b.userId,
         startAt: b.startAt,
         taskTitle: b.task.title,
+        notificationsEnabled: b.user.preferences?.notificationsEnabled ?? true,
+        reminderMinutesBefore: b.user.preferences?.reminderMinutesBefore ?? 10,
       }));
   }
 

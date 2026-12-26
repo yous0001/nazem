@@ -82,17 +82,31 @@ export class NotificationsService {
       return { checked: 0, sent: 0, expiredRemoved: 0 };
     }
 
-    const due = await this.repository.listDueBlocks(new Date(), 15, this.options.dispatchBatchSize);
+    const now = new Date();
+    const due = await this.repository.listDueBlocks(now, 30, this.options.dispatchBatchSize);
     let sent = 0;
     let expiredRemoved = 0;
 
     for (const block of due) {
+      if (!block.notificationsEnabled) {
+        await this.repository.markBlockNotified(block.id);
+        continue;
+      }
+
+      const minutesUntilStart = (block.startAt.getTime() - now.getTime()) / 60_000;
+      if (minutesUntilStart > block.reminderMinutesBefore) {
+        continue;
+      }
+
       const subs = await this.repository.listUserSubscriptions(block.userId);
       for (const sub of subs) {
         const res = await this.provider.sendPush(
           { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
           {
-            title: 'Upcoming task · Nazem',
+            title:
+              minutesUntilStart <= 0.5
+                ? 'Starting now · Nazem'
+                : `In ${Math.ceil(minutesUntilStart)}m · Nazem`,
             body: block.taskTitle,
             url: '/today',
             tag: `block-${block.id}`,
