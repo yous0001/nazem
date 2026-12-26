@@ -6,9 +6,16 @@ export interface DueTimeBlockRecord {
   id: string;
   userId: string;
   startAt: Date;
+  endAt: Date | null;
+  timezone: string;
   taskTitle: string;
+  taskPriority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+  language: string;
   notificationsEnabled: boolean;
   reminderMinutesBefore: number;
+  quietHoursEnabled: boolean;
+  quietHoursStart: string;
+  quietHoursEnd: string;
 }
 
 @Injectable()
@@ -70,13 +77,19 @@ export class NotificationsRepository {
         id: true,
         userId: true,
         startAt: true,
-        task: { select: { title: true } },
+        endAt: true,
+        timezone: true,
+        task: { select: { title: true, priority: true } },
         user: {
           select: {
             preferences: {
               select: {
+                language: true,
                 notificationsEnabled: true,
                 reminderMinutesBefore: true,
+                quietHoursEnabled: true,
+                quietHoursStart: true,
+                quietHoursEnd: true,
               },
             },
           },
@@ -90,9 +103,16 @@ export class NotificationsRepository {
         id: b.id,
         userId: b.userId,
         startAt: b.startAt,
+        endAt: b.endAt,
+        timezone: b.timezone,
         taskTitle: b.task.title,
+        taskPriority: b.task.priority,
+        language: b.user.preferences?.language ?? 'en',
         notificationsEnabled: b.user.preferences?.notificationsEnabled ?? true,
         reminderMinutesBefore: b.user.preferences?.reminderMinutesBefore ?? 10,
+        quietHoursEnabled: b.user.preferences?.quietHoursEnabled ?? false,
+        quietHoursStart: b.user.preferences?.quietHoursStart ?? '22:00',
+        quietHoursEnd: b.user.preferences?.quietHoursEnd ?? '07:00',
       }));
   }
 

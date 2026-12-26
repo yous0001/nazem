@@ -1,5 +1,5 @@
 /* global self, caches, fetch, URL, clients */
-const CACHE_VERSION = 'nazem-v2';
+const CACHE_VERSION = 'nazem-v3';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 
@@ -113,6 +113,10 @@ self.addEventListener('push', (event) => {
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
       tag: payload.tag || 'nazem-reminder',
+      renotify: true,
+      requireInteraction: Boolean(payload.requireInteraction),
+      vibrate: [120, 60, 120],
+      actions: Array.isArray(payload.actions) ? payload.actions : [],
       data: { url: payload.url || '/today' },
     }),
   );
@@ -120,6 +124,7 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  if (event.action === 'dismiss') return;
   const targetUrl = (event.notification.data && event.notification.data.url) || '/today';
 
   event.waitUntil(

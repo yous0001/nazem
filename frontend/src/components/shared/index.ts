@@ -2,6 +2,7 @@ export { BrandLogo, type BrandLogoProps } from './brand-logo';
 export { EmptyState, type EmptyStateProps } from './empty-state';
 export { FormField, type FormFieldProps } from './form-field';
 export { NotificationPrompt } from './notification-prompt';
+export { ReminderWatcher } from './reminder-watcher';
 export { PageHeader, type PageHeaderProps } from './page-header';
 export { PwaPrompt } from './pwa-prompt';
 export {

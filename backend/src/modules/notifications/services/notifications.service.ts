@@ -7,12 +7,89 @@ import type {
 import {
   NOTIFICATION_PROVIDER,
   type NotificationProvider,
+  type PushNotificationPayload,
 } from '../interfaces/notification-provider.interface';
 import {
   NOTIFICATIONS_MODULE_OPTIONS,
   type NotificationsModuleOptions,
 } from '../notifications.options';
-import { NotificationsRepository } from '../repositories/notifications.repository';
+import {
+  type DueTimeBlockRecord,
+  NotificationsRepository,
+} from '../repositories/notifications.repository';
+
+function toMinutesHHMM(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+function isWithinQuietHours(now: Date, tz: string, startHHMM: string, endHHMM: string): boolean {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: tz || 'UTC',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(now);
+    const current = toMinutesHHMM(parts);
+    const start = toMinutesHHMM(startHHMM);
+    const end = toMinutesHHMM(endHHMM);
+    if (start === end) return false;
+    return start < end ? current >= start && current < end : current >= start || current < end;
+  } catch {
+    return false;
+  }
+}
+
+function formatDurationShort(startAt: Date, endAt: Date | null, isArabic: boolean): string | null {
+  if (!endAt) return null;
+  const mins = Math.max(0, Math.round((endAt.getTime() - startAt.getTime()) / 60_000));
+  if (mins === 0) return null;
+  if (mins < 60) return isArabic ? `${mins} د` : `${mins}m`;
+  const h = Math.floor(mins / 60);
+  const r = mins % 60;
+  if (r === 0) return isArabic ? `${h} س` : `${h}h`;
+  return isArabic ? `${h} س ${r} د` : `${h}h ${r}m`;
+}
+
+function buildReminderPayload(block: DueTimeBlockRecord, minutesUntilStart: number): PushNotificationPayload {
+  const isArabic = block.language === 'ar';
+  const startingNow = minutesUntilStart <= 0.5;
+  const lead = Math.max(1, Math.ceil(minutesUntilStart));
+  const duration = formatDurationShort(block.startAt, block.endAt, isArabic);
+  const isHighPriority = block.taskPriority === 'HIGH' || block.taskPriority === 'URGENT';
+
+  const title = isArabic
+    ? startingNow
+      ? `⏰ يبدأ الآن · نظم${duration ? ` (${duration})` : ''}`
+      : `⏳ بعد ${lead} د · نظم${duration ? ` (${duration})` : ''}`
+    : startingNow
+      ? `⏰ Starting now · Nazem${duration ? ` (${duration})` : ''}`
+      : `⏳ In ${lead}m · Nazem${duration ? ` (${duration})` : ''}`;
+
+  const priorityTag =
+    block.taskPriority === 'URGENT'
+      ? isArabic
+        ? ' • عاجلة'
+        : ' • Urgent'
+      : block.taskPriority === 'HIGH'
+        ? isArabic
+          ? ' • أولوية عالية'
+          : ' • High priority'
+        : '';
+
+  return {
+    title,
+    body: `${block.taskTitle}${priorityTag}`,
+    url: '/today',
+    tag: `block-${block.id}`,
+    requireInteraction: isHighPriority,
+    actions: [
+      { action: 'open', title: isArabic ? 'فتح اليوم' : 'Open' },
+      { action: 'dismiss', title: isArabic ? 'إغلاق' : 'Dismiss' },
+    ],
+  };
+}
 
 @Injectable()
 export class NotificationsService {
@@ -61,6 +138,7 @@ export class NotificationsService {
           body: 'Task reminders are active and ready!',
           url: '/today',
           tag: 'nazem-test',
+          actions: [{ action: 'open', title: 'Open' }],
         },
       );
       if (result === 'sent') {
@@ -93,24 +171,25 @@ export class NotificationsService {
         continue;
       }
 
+      if (
+        block.quietHoursEnabled &&
+        isWithinQuietHours(now, block.timezone, block.quietHoursStart, block.quietHoursEnd)
+      ) {
+        await this.repository.markBlockNotified(block.id);
+        continue;
+      }
+
       const minutesUntilStart = (block.startAt.getTime() - now.getTime()) / 60_000;
       if (minutesUntilStart > block.reminderMinutesBefore) {
         continue;
       }
 
+      const payload = buildReminderPayload(block, minutesUntilStart);
       const subs = await this.repository.listUserSubscriptions(block.userId);
       for (const sub of subs) {
         const res = await this.provider.sendPush(
           { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
-          {
-            title:
-              minutesUntilStart <= 0.5
-                ? 'Starting now · Nazem'
-                : `In ${Math.ceil(minutesUntilStart)}m · Nazem`,
-            body: block.taskTitle,
-            url: '/today',
-            tag: `block-${block.id}`,
-          },
+          payload,
         );
         if (res === 'sent') {
           sent += 1;

@@ -42,6 +42,8 @@ export class WebPushProvider implements NotificationProvider {
           body: payload.body,
           url: payload.url ?? '/today',
           tag: payload.tag,
+          requireInteraction: payload.requireInteraction ?? false,
+          actions: payload.actions ?? [],
         }),
       );
       return 'sent';

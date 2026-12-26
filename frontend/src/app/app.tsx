@@ -1,4 +1,4 @@
-import { NotificationPrompt, PwaPrompt, ToastHost } from '../components/shared';
+import { NotificationPrompt, PwaPrompt, ReminderWatcher, ToastHost } from '../components/shared';
 import { AppProviders } from './providers/app-providers';
 import { AppRouter } from './router/app-router';
 
@@ -8,6 +8,7 @@ export function App() {
       <AppRouter />
       <PwaPrompt />
       <NotificationPrompt />
+      <ReminderWatcher />
       <ToastHost />
     </AppProviders>
   );

@@ -9,6 +9,8 @@ export interface PushNotificationPayload {
   body: string;
   url?: string;
   tag?: string;
+  requireInteraction?: boolean;
+  actions?: Array<{ action: string; title: string }>;
 }
 
 export interface NotificationProvider {
