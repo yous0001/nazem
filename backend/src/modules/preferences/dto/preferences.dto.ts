@@ -5,6 +5,7 @@ import {
   IsEnum,
   IsIn,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   Matches,
@@ -14,6 +15,15 @@ import {
 } from 'class-validator';
 
 const HH_MM_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const ACCENT_THEMES = ['violet', 'ocean', 'emerald', 'sunset', 'rose', 'amber', 'mono'] as const;
+export type AccentThemeId = (typeof ACCENT_THEMES)[number];
+
+export interface DayScheduleOverride {
+  wakeUpTime: string;
+  bedtime: string;
+}
+
+export type DailyScheduleMap = Partial<Record<'0' | '1' | '2' | '3' | '4' | '5' | '6', DayScheduleOverride>>;
 
 export class UpdatePreferencesDto {
   @ApiPropertyOptional({ enum: ['en', 'ar'] })
@@ -36,6 +46,19 @@ export class UpdatePreferencesDto {
   @IsOptional()
   @Matches(/^#[0-9a-fA-F]{6}$/)
   accentColor?: string;
+
+  @ApiPropertyOptional({ enum: ACCENT_THEMES, example: 'violet' })
+  @IsOptional()
+  @IsIn(ACCENT_THEMES)
+  accentTheme?: AccentThemeId;
+
+  @ApiPropertyOptional({
+    description: 'Per-weekday waking hours override map ("0"=Sun .. "6"=Sat)',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsObject()
+  dailySchedule?: DailyScheduleMap | null;
 
   @ApiPropertyOptional({ enum: TimeFormat })
   @IsOptional()
@@ -130,6 +153,12 @@ export class PreferencesResponseDto {
 
   @ApiProperty({ example: '#2563eb' })
   accentColor!: string;
+
+  @ApiProperty({ enum: ACCENT_THEMES, example: 'violet' })
+  accentTheme!: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  dailySchedule!: DailyScheduleMap | null;
 
   @ApiProperty({ enum: TimeFormat })
   timeFormat!: TimeFormat;

@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
+import { getAccentThemeOption } from '../../lib/accent-themes';
 import { cn } from '../../lib/cn';
+import { useUiStore } from '../../stores/ui.store';
 
 export interface BrandLogoProps {
   size?: 'sm' | 'md' | 'lg';
@@ -23,6 +25,8 @@ export function BrandLogo({
   className,
 }: BrandLogoProps) {
   const { t } = useTranslation();
+  const accentTheme = useUiStore((state) => state.accentTheme);
+  const logoFilter = getAccentThemeOption(accentTheme).logoFilter;
 
   return (
     <div
@@ -36,8 +40,9 @@ export function BrandLogo({
       <img
         src="/nazem-logo.png"
         alt={t('appName')}
+        style={{ filter: logoFilter === 'none' ? undefined : logoFilter }}
         className={cn(
-          'shrink-0 object-contain drop-shadow-[0_4px_12px_rgba(124,58,237,0.28)] transition-transform duration-200 group-hover:scale-105',
+          'shrink-0 object-contain drop-shadow-[0_4px_12px_var(--glow-a)] transition-[transform,filter] duration-200 group-hover:scale-105',
           IMAGE_SIZE[size],
         )}
       />

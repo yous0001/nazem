@@ -83,7 +83,13 @@
     "save": "Save Preferences",
     "saving": "Saving...",
     "saved": "Preferences saved successfully.",
-    "signInPrompt": "Sign in to load and save your personal preferences."
+    "signInPrompt": "Sign in to load and save your personal preferences.",
+    "accentThemeTitle": "Brand Color Theme",
+    "accentThemeDesc": "Personalize buttons, timeline spine, highlights, and logo glow across the entire app.",
+    "weeklyScheduleTitle": "Per-Day Waking Hours",
+    "weeklyScheduleDesc": "Override wake-up and bedtime for specific days of the week (e.g., weekends).",
+    "customDay": "Custom",
+    "resetDay": "Reset to default"
   },
   "tasks": {
     "title": "Tasks",

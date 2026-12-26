@@ -50,11 +50,22 @@ export type ThemePreference = 'LIGHT' | 'DARK' | 'SYSTEM';
 export type TimeFormat = 'H12' | 'H24';
 export type TimelineDensity = 'COMPACT' | 'COMFORTABLE';
 
+export interface DayScheduleOverride {
+  wakeUpTime: string;
+  bedtime: string;
+}
+
+export type DailyScheduleMap = Partial<
+  Record<'0' | '1' | '2' | '3' | '4' | '5' | '6', DayScheduleOverride>
+>;
+
 export interface PreferencesResponse {
   language: string;
   timezone: string;
   theme: ThemePreference;
   accentColor: string;
+  accentTheme: string;
+  dailySchedule: DailyScheduleMap | null;
   timeFormat: TimeFormat;
   firstDayOfWeek: number;
   wakeUpTime: string;

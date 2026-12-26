@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { UserPreference } from '@prisma/client';
-import type { PreferencesResponseDto, UpdatePreferencesDto } from './dto/preferences.dto';
+import type {
+  DailyScheduleMap,
+  PreferencesResponseDto,
+  UpdatePreferencesDto,
+} from './dto/preferences.dto';
 import { PreferencesRepository } from './repositories/preferences.repository';
 
 function toPreferencesResponse(pref: UserPreference): PreferencesResponseDto {
@@ -9,6 +13,8 @@ function toPreferencesResponse(pref: UserPreference): PreferencesResponseDto {
     timezone: pref.timezone,
     theme: pref.theme,
     accentColor: pref.accentColor,
+    accentTheme: pref.accentTheme,
+    dailySchedule: (pref.dailySchedule as DailyScheduleMap | null) ?? null,
     timeFormat: pref.timeFormat,
     firstDayOfWeek: pref.firstDayOfWeek,
     wakeUpTime: pref.wakeUpTime,

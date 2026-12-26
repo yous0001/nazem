@@ -18,6 +18,7 @@ import {
   TimePicker,
 } from '../../components/ui';
 import { apiRequest } from '../../lib/api-client';
+import { getAccentThemeOption } from '../../lib/accent-themes';
 import { useAuthStore } from '../../stores/auth.store';
 import { useUiStore } from '../../stores/ui.store';
 import type {
@@ -26,6 +27,8 @@ import type {
   TimeFormat,
   UpdatePreferencesRequest,
 } from '../../types/generated/api.types';
+import { AccentThemeCard } from './accent-theme-card';
+import { WeeklyScheduleCard } from './weekly-schedule-card';
 
 export function SettingsPage() {
   const { t } = useTranslation();
@@ -33,6 +36,7 @@ export function SettingsPage() {
   const accessToken = useAuthStore((state) => state.accessToken);
   const setLanguage = useUiStore((state) => state.setLanguage);
   const setTheme = useUiStore((state) => state.setTheme);
+  const setAccentTheme = useUiStore((state) => state.setAccentTheme);
 
   const [form, setForm] = useState<UpdatePreferencesRequest>({});
   const [savedNotice, setSavedNotice] = useState(false);
@@ -62,6 +66,7 @@ export function SettingsPage() {
         setLanguage(updated.language);
       }
       setTheme(updated.theme.toLowerCase() as 'light' | 'dark' | 'system');
+      setAccentTheme(getAccentThemeOption(updated.accentTheme).id);
       setSavedNotice(true);
     },
   });
@@ -164,6 +169,11 @@ export function SettingsPage() {
             </CardContent>
           </Card>
 
+          <AccentThemeCard
+            value={getAccentThemeOption(form.accentTheme).id}
+            onChange={(accentTheme) => setForm({ ...form, accentTheme })}
+          />
+
           <Card>
             <CardHeader>
               <CardTitle>{t('settings.scheduleTitle')}</CardTitle>
@@ -203,6 +213,13 @@ export function SettingsPage() {
               </FormField>
             </CardContent>
           </Card>
+
+          <WeeklyScheduleCard
+            defaultWake={form.wakeUpTime ?? '07:00'}
+            defaultBed={form.bedtime ?? '23:00'}
+            schedule={form.dailySchedule ?? null}
+            onChange={(dailySchedule) => setForm({ ...form, dailySchedule })}
+          />
 
           <Card>
             <CardHeader>

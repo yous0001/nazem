@@ -120,6 +120,8 @@ model UserPreference {
   timezone                   String          @default("UTC") @db.VarChar(64)
   theme                      ThemePreference @default(SYSTEM)
   accentColor                String          @default("#2563eb") @map("accent_color") @db.VarChar(16)
+  accentTheme                String          @default("violet") @map("accent_theme") @db.VarChar(24)
+  dailySchedule              Json?           @map("daily_schedule")
   timeFormat                 TimeFormat      @default(H24) @map("time_format")
   firstDayOfWeek             Int             @default(1) @map("first_day_of_week")
   wakeUpTime                 String          @default("07:00") @map("wake_up_time") @db.VarChar(5)

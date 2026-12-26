@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CalendarArrowUp, Check, Clock, Lock, Plus, Trash2, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { EmptyState, PageHeader } from '../../components/shared';
 import { Alert, Badge, Button, Skeleton } from '../../components/ui';
+import { getAccentThemeOption } from '../../lib/accent-themes';
 import { ApiError, apiRequest } from '../../lib/api-client';
 import { cn } from '../../lib/cn';
 import { useAuthStore } from '../../stores/auth.store';
@@ -47,6 +48,7 @@ export function TimelinePage() {
   const initialized = useAuthStore((state) => state.initialized);
   const showToast = useToastStore((state) => state.showToast);
   const language = useUiStore((state) => state.language);
+  const setAccentTheme = useUiStore((state) => state.setAccentTheme);
 
   const todayKey = formatLocalDateKey(new Date());
   const dateKey = paramDate && /^\d{4}-\d{2}-\d{2}$/.test(paramDate) ? paramDate : todayKey;
@@ -63,14 +65,25 @@ export function TimelinePage() {
     enabled: Boolean(accessToken),
   });
 
+  useEffect(() => {
+    if (prefsQuery.data?.accentTheme) {
+      setAccentTheme(getAccentThemeOption(prefsQuery.data.accentTheme).id);
+    }
+  }, [prefsQuery.data?.accentTheme, setAccentTheme]);
+
   const bounds = useMemo(() => getDayBoundsIso(dateKey), [dateKey]);
   const locale = language === 'ar' ? 'ar-EG' : 'en-US';
   const timezone =
     prefsQuery.data?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   const use24h = (prefsQuery.data?.timeFormat ?? 'H24') === 'H24';
   const defaultDuration = prefsQuery.data?.defaultTaskDurationMinutes ?? 30;
-  const wakeUpTime = prefsQuery.data?.wakeUpTime ?? '07:00';
-  const bedtime = prefsQuery.data?.bedtime ?? '23:00';
+  const [dy, dm, dd] = dateKey.split('-').map(Number);
+  const weekdayKey = String(
+    new Date(dy, (dm || 1) - 1, dd || 1).getDay(),
+  ) as '0' | '1' | '2' | '3' | '4' | '5' | '6';
+  const dayOverride = prefsQuery.data?.dailySchedule?.[weekdayKey];
+  const wakeUpTime = dayOverride?.wakeUpTime ?? prefsQuery.data?.wakeUpTime ?? '07:00';
+  const bedtime = dayOverride?.bedtime ?? prefsQuery.data?.bedtime ?? '23:00';
   const dayStartHour = parseHourFromHHMM(wakeUpTime, 7);
   const rawEndHour = bedtime === '23:59' ? 24 : parseHourFromHHMM(bedtime, 23);
   const dayEndHour = Math.max(dayStartHour + 6, rawEndHour <= dayStartHour ? 24 : rawEndHour);
