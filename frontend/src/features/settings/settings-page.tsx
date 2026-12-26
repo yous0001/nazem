@@ -28,6 +28,7 @@ import type {
   UpdatePreferencesRequest,
 } from '../../types/generated/api.types';
 import { AccentThemeCard } from './accent-theme-card';
+import { CategoriesCard } from './categories-card';
 import { NotificationsCard } from './notifications-card';
 import { WeeklyScheduleCard } from './weekly-schedule-card';
 
@@ -231,6 +232,8 @@ export function SettingsPage() {
               setForm({ ...form, reminderMinutesBefore })
             }
           />
+
+          <CategoriesCard accessToken={accessToken} />
 
           <Card>
             <CardHeader>

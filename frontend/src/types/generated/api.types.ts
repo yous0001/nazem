@@ -98,6 +98,14 @@ export interface SpaceResponse {
   archivedAt: string | null;
 }
 
+export interface CategoryResponse {
+  id: string;
+  spaceId: string;
+  name: string;
+  color: string | null;
+  icon: string | null;
+}
+
 export interface TagResponse {
   id: string;
   name: string;
@@ -139,6 +147,7 @@ export interface TaskResponse {
 
 export interface CreateTaskRequest {
   spaceId?: string;
+  categoryId?: string;
   title: string;
   priority?: TaskPriority;
   estimatedDurationMinutes?: number;
@@ -161,6 +170,7 @@ export interface UpdateTaskRequest {
   title?: string;
   status?: TaskStatus;
   priority?: TaskPriority;
+  categoryId?: string | null;
   color?: string;
   iconType?: string | null;
   iconValue?: string | null;

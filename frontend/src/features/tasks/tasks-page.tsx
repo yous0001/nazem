@@ -19,6 +19,7 @@ import { ApiError, apiRequest } from '../../lib/api-client';
 import { cn } from '../../lib/cn';
 import { useAuthStore } from '../../stores/auth.store';
 import type {
+  CategoryResponse,
   ChecklistItemResponse,
   CreateTaskRequest,
   TaskPriority,
@@ -48,6 +49,7 @@ export function TasksPage({ mode }: TasksPageProps) {
 
   const [newTitle, setNewTitle] = useState('');
   const [newPriority, setNewPriority] = useState<TaskPriority>('MEDIUM');
+  const [newCategoryId, setNewCategoryId] = useState('');
   const [newIcon, setNewIcon] = useState<string | null>('sparkles');
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -69,6 +71,15 @@ export function TasksPage({ mode }: TasksPageProps) {
       apiRequest<TaskResponse[]>(`/tasks${queryString ? `?${queryString}` : ''}`, { accessToken }),
     enabled: Boolean(accessToken),
   });
+
+  const categoriesQuery = useQuery({
+    queryKey: ['categories'],
+    queryFn: () => apiRequest<CategoryResponse[]>('/categories', { accessToken }),
+    enabled: Boolean(accessToken),
+  });
+
+  const categories = categoriesQuery.data ?? [];
+  const categoriesById = new Map(categories.map((c) => [c.id, c]));
 
   const invalidate = (): void => {
     void queryClient.invalidateQueries({ queryKey: ['tasks'] });
@@ -194,6 +205,7 @@ export function TasksPage({ mode }: TasksPageProps) {
     createMutation.mutate({
       title: trimmed,
       priority: newPriority,
+      ...(newCategoryId ? { categoryId: newCategoryId } : {}),
       ...(newIcon ? { iconType: 'lucide', iconValue: newIcon } : {}),
     });
     setIconPickerOpen(false);
@@ -279,6 +291,22 @@ export function TasksPage({ mode }: TasksPageProps) {
                 <option value="URGENT">{t('tasks.priority.URGENT')}</option>
               </Select>
             </div>
+            {categories.length > 0 && (
+              <div className="w-36">
+                <Select
+                  value={newCategoryId}
+                  aria-label={t('categories.label')}
+                  onChange={(e) => setNewCategoryId(e.target.value)}
+                >
+                  <option value="">{t('categories.none')}</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            )}
             <Button type="submit" loading={createMutation.isPending}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>{t('tasks.add')}</span>
@@ -320,6 +348,7 @@ export function TasksPage({ mode }: TasksPageProps) {
                   {editingTaskId === task.id ? (
                     <TaskInlineEditor
                       task={task}
+                      categories={categories}
                       saving={updateMutation.isPending}
                       onCancel={() => setEditingTaskId(null)}
                       onSave={(patch) =>
@@ -388,6 +417,21 @@ export function TasksPage({ mode }: TasksPageProps) {
                               {t(`tasks.priority.${task.priority}`)}
                             </Badge>
                             <Badge variant="neutral">{t(`tasks.status.${task.status}`)}</Badge>
+                            {task.categoryId && categoriesById.get(task.categoryId) && (
+                              <span
+                                style={{
+                                  backgroundColor: `${categoriesById.get(task.categoryId)?.color || '#6366f1'}20`,
+                                  color: categoriesById.get(task.categoryId)?.color || '#6366f1',
+                                }}
+                                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
+                              >
+                                <TaskIcon
+                                  name={categoriesById.get(task.categoryId)?.icon}
+                                  className="h-3 w-3"
+                                />
+                                <span>{categoriesById.get(task.categoryId)?.name}</span>
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>

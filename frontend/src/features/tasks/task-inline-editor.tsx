@@ -4,15 +4,21 @@ import { useTranslation } from 'react-i18next';
 import { TaskIcon, TaskIconPicker } from '../../components/shared';
 import { Button, Input, Select } from '../../components/ui';
 import { cn } from '../../lib/cn';
-import type { TaskPriority, TaskResponse } from '../../types/generated/api.types';
+import type {
+  CategoryResponse,
+  TaskPriority,
+  TaskResponse,
+} from '../../types/generated/api.types';
 import { STRUCTURED_COLORS } from '../timeline/timeline-utils';
 
 export interface TaskInlineEditorProps {
   task: TaskResponse;
+  categories?: CategoryResponse[];
   saving: boolean;
   onSave: (patch: {
     title: string;
     priority: TaskPriority;
+    categoryId: string | null;
     color: string;
     iconType: string | null;
     iconValue: string | null;
@@ -20,10 +26,17 @@ export interface TaskInlineEditorProps {
   onCancel: () => void;
 }
 
-export function TaskInlineEditor({ task, saving, onSave, onCancel }: TaskInlineEditorProps) {
+export function TaskInlineEditor({
+  task,
+  categories = [],
+  saving,
+  onSave,
+  onCancel,
+}: TaskInlineEditorProps) {
   const { t } = useTranslation();
   const [title, setTitle] = useState(task.title);
   const [priority, setPriority] = useState<TaskPriority>(task.priority);
+  const [categoryId, setCategoryId] = useState<string>(task.categoryId ?? '');
   const [color, setColor] = useState<string>(task.color || STRUCTURED_COLORS[0]);
   const [iconValue, setIconValue] = useState<string | null>(task.iconValue);
   const [showIcons, setShowIcons] = useState(false);
@@ -35,6 +48,7 @@ export function TaskInlineEditor({ task, saving, onSave, onCancel }: TaskInlineE
     onSave({
       title: trimmed,
       priority,
+      categoryId: categoryId || null,
       color,
       iconType: iconValue ? 'lucide' : null,
       iconValue,
@@ -89,6 +103,23 @@ export function TaskInlineEditor({ task, saving, onSave, onCancel }: TaskInlineE
             <option value="URGENT">{t('tasks.priority.URGENT')}</option>
           </Select>
         </div>
+
+        {categories.length > 0 && (
+          <div className="w-36 shrink-0">
+            <Select
+              value={categoryId}
+              aria-label={t('categories.label')}
+              onChange={(e) => setCategoryId(e.target.value)}
+            >
+              <option value="">{t('categories.none')}</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+        )}
       </div>
 
       {/* Color swatches + Save/Cancel */}

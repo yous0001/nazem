@@ -279,7 +279,18 @@
     "byPriority": "Tasks by priority",
     "byPriorityDesc": "Distribution of your tasks across priority levels.",
     "byStatus": "Tasks by status",
-    "byStatusDesc": "How your tasks are progressing right now."
+    "byStatusDesc": "How your tasks are progressing right now.",
+    "byCategory": "Tasks by category",
+    "byCategoryDesc": "Completion and share across your task categories."
+  },
+  "categories": {
+    "title": "Task Categories",
+    "description": "Organize tasks into categories for cleaner filtering and analytics.",
+    "label": "Category",
+    "none": "Uncategorized",
+    "namePlaceholder": "e.g. Deep Work, Health, Study...",
+    "add": "Add",
+    "empty": "No categories yet. Create your first category above."
   },
   "landing": {
     "navFeatures": "Features",

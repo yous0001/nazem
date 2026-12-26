@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, CheckCircle2, Flame, Lock, Target, Timer } from 'lucide-react';
+import { BarChart3, CheckCircle2, Flame, FolderKanban, Lock, Target, Timer } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { EmptyState, PageHeader } from '../../components/shared';
@@ -15,6 +15,7 @@ import {
 import { apiRequest } from '../../lib/api-client';
 import { useAuthStore } from '../../stores/auth.store';
 import type {
+  CategoryResponse,
   FocusSessionResponse,
   TaskPriority,
   TaskResponse,
@@ -49,6 +50,12 @@ export function AnalyticsPage() {
   const focusQuery = useQuery({
     queryKey: ['focus', 'history'],
     queryFn: () => apiRequest<FocusSessionResponse[]>('/focus/history', { accessToken }),
+    enabled: Boolean(accessToken),
+  });
+
+  const categoriesQuery = useQuery({
+    queryKey: ['categories'],
+    queryFn: () => apiRequest<CategoryResponse[]>('/categories', { accessToken }),
     enabled: Boolean(accessToken),
   });
 
@@ -109,6 +116,40 @@ export function AnalyticsPage() {
   for (const task of tasks) {
     byPriority[task.priority] += 1;
     byStatus[task.status] += 1;
+  }
+
+  const categoryBuckets = new Map<
+    string,
+    { name: string; color: string; total: number; done: number }
+  >();
+  for (const cat of categoriesQuery.data ?? []) {
+    categoryBuckets.set(cat.id, {
+      name: cat.name,
+      color: cat.color || '#6366f1',
+      total: 0,
+      done: 0,
+    });
+  }
+  let uncategorizedTotal = 0;
+  let uncategorizedDone = 0;
+  for (const task of tasks) {
+    const bucket = task.categoryId ? categoryBuckets.get(task.categoryId) : undefined;
+    if (bucket) {
+      bucket.total += 1;
+      if (task.status === 'COMPLETED') bucket.done += 1;
+    } else {
+      uncategorizedTotal += 1;
+      if (task.status === 'COMPLETED') uncategorizedDone += 1;
+    }
+  }
+  const categoryStats = Array.from(categoryBuckets.values()).sort((a, b) => b.total - a.total);
+  if (uncategorizedTotal > 0) {
+    categoryStats.push({
+      name: t('categories.none'),
+      color: '#64748b',
+      total: uncategorizedTotal,
+      done: uncategorizedDone,
+    });
   }
 
   const stats = [
@@ -234,6 +275,42 @@ export function AnalyticsPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Tasks by Category */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FolderKanban className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+            <span>{t('analytics.byCategory')}</span>
+          </CardTitle>
+          <CardDescription>{t('analytics.byCategoryDesc')}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3.5">
+          {categoryStats.length === 0 ? (
+            <p className="py-4 text-center text-xs text-[var(--muted)]">{t('categories.empty')}</p>
+          ) : (
+            categoryStats.map((cat) => {
+              const pct = totalTasks > 0 ? Math.round((cat.total / totalTasks) * 100) : 0;
+              return (
+                <div key={cat.name} className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-[var(--text)]">{cat.name}</span>
+                    <span className="text-[var(--muted)] tabular-nums">
+                      {cat.done}/{cat.total} ({pct}%)
+                    </span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-[var(--surface-subtle)]">
+                    <div
+                      style={{ width: `${pct}%`, backgroundColor: cat.color }}
+                      className="h-full rounded-full transition-all duration-300"
+                    />
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
