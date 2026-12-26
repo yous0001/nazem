@@ -10,7 +10,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  Select,
+  CustomSelect,
 } from '../../components/ui';
 import { isPushSupported, sendTestPush, subscribeToPush } from '../../lib/push-notifications';
 
@@ -85,17 +85,18 @@ export function NotificationsCard({
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormField id="pref-reminder-lead" label={t('settings.reminderLeadTime')}>
-            <Select
-              id="pref-reminder-lead"
+            <CustomSelect
               value={String(reminderMinutesBefore)}
-              onChange={(e) => onChangeLeadTime(Number(e.target.value))}
-            >
-              <option value="0">{t('settings.atStart')}</option>
-              <option value="5">5m</option>
-              <option value="10">10m</option>
-              <option value="15">15m</option>
-              <option value="30">30m</option>
-            </Select>
+              ariaLabel={t('settings.reminderLeadTime')}
+              onChange={(val) => onChangeLeadTime(Number(val))}
+              options={[
+                { value: '0', label: t('settings.atStart') },
+                { value: '5', label: '5m' },
+                { value: '10', label: '10m' },
+                { value: '15', label: '15m' },
+                { value: '30', label: '30m' },
+              ]}
+            />
           </FormField>
 
           <div className="flex flex-wrap items-end gap-2">

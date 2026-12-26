@@ -2,7 +2,7 @@ import { Check, X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TaskIcon, TaskIconPicker } from '../../components/shared';
-import { Button, Input, Select } from '../../components/ui';
+import { Button, CustomSelect, Input } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import type {
   CategoryResponse,
@@ -91,33 +91,37 @@ export function TaskInlineEditor({
           />
         </div>
 
-        <div className="w-28 shrink-0">
-          <Select
+        <div className="w-32 shrink-0">
+          <CustomSelect
             value={priority}
-            aria-label="Priority"
-            onChange={(e) => setPriority(e.target.value as TaskPriority)}
-          >
-            <option value="LOW">{t('tasks.priority.LOW')}</option>
-            <option value="MEDIUM">{t('tasks.priority.MEDIUM')}</option>
-            <option value="HIGH">{t('tasks.priority.HIGH')}</option>
-            <option value="URGENT">{t('tasks.priority.URGENT')}</option>
-          </Select>
+            ariaLabel="Priority"
+            onChange={(val) => setPriority(val as TaskPriority)}
+            options={[
+              { value: 'LOW', label: t('tasks.priority.LOW'), color: '#64748b' },
+              { value: 'MEDIUM', label: t('tasks.priority.MEDIUM'), color: '#3b82f6' },
+              { value: 'HIGH', label: t('tasks.priority.HIGH'), color: '#f59e0b' },
+              { value: 'URGENT', label: t('tasks.priority.URGENT'), color: '#ef4444' },
+            ]}
+          />
         </div>
 
         {categories.length > 0 && (
-          <div className="w-36 shrink-0">
-            <Select
+          <div className="w-40 shrink-0">
+            <CustomSelect
               value={categoryId}
-              aria-label={t('categories.label')}
-              onChange={(e) => setCategoryId(e.target.value)}
-            >
-              <option value="">{t('categories.none')}</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </Select>
+              ariaLabel={t('categories.label')}
+              placeholder={t('categories.none')}
+              onChange={setCategoryId}
+              options={[
+                { value: '', label: t('categories.none') },
+                ...categories.map((cat) => ({
+                  value: cat.id,
+                  label: cat.name,
+                  color: cat.color || '#6366f1',
+                  icon: <TaskIcon name={cat.icon} className="h-3.5 w-3.5" />,
+                })),
+              ]}
+            />
           </div>
         )}
       </div>

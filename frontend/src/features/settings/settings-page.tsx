@@ -12,8 +12,8 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CustomSelect,
   Input,
-  Select,
   Skeleton,
   TimePicker,
 } from '../../components/ui';
@@ -28,7 +28,6 @@ import type {
   UpdatePreferencesRequest,
 } from '../../types/generated/api.types';
 import { AccentThemeCard } from './accent-theme-card';
-import { CategoriesCard } from './categories-card';
 import { ExportDataCard } from './export-data-card';
 import { NotificationsCard } from './notifications-card';
 import { WeeklyScheduleCard } from './weekly-schedule-card';
@@ -128,26 +127,28 @@ export function SettingsPage() {
             </CardHeader>
             <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField id="pref-language" label={t('settings.language')}>
-                <Select
-                  id="pref-language"
+                <CustomSelect
                   value={form.language ?? 'en'}
-                  onChange={(e) => setForm({ ...form, language: e.target.value })}
-                >
-                  <option value="en">English</option>
-                  <option value="ar">العربية</option>
-                </Select>
+                  ariaLabel={t('settings.language')}
+                  onChange={(language) => setForm({ ...form, language })}
+                  options={[
+                    { value: 'en', label: 'English' },
+                    { value: 'ar', label: 'العربية' },
+                  ]}
+                />
               </FormField>
 
               <FormField id="pref-theme" label={t('settings.theme')}>
-                <Select
-                  id="pref-theme"
+                <CustomSelect
                   value={form.theme ?? 'SYSTEM'}
-                  onChange={(e) => setForm({ ...form, theme: e.target.value as ThemePreference })}
-                >
-                  <option value="SYSTEM">System</option>
-                  <option value="LIGHT">Light</option>
-                  <option value="DARK">Dark</option>
-                </Select>
+                  ariaLabel={t('settings.theme')}
+                  onChange={(val) => setForm({ ...form, theme: val as ThemePreference })}
+                  options={[
+                    { value: 'SYSTEM', label: 'System' },
+                    { value: 'LIGHT', label: 'Light' },
+                    { value: 'DARK', label: 'Dark' },
+                  ]}
+                />
               </FormField>
 
               <FormField id="pref-timezone" label={t('settings.timezone')}>
@@ -160,14 +161,15 @@ export function SettingsPage() {
               </FormField>
 
               <FormField id="pref-time-format" label={t('settings.timeFormat')}>
-                <Select
-                  id="pref-time-format"
+                <CustomSelect
                   value={form.timeFormat ?? 'H24'}
-                  onChange={(e) => setForm({ ...form, timeFormat: e.target.value as TimeFormat })}
-                >
-                  <option value="H24">24-hour</option>
-                  <option value="H12">12-hour</option>
-                </Select>
+                  ariaLabel={t('settings.timeFormat')}
+                  onChange={(val) => setForm({ ...form, timeFormat: val as TimeFormat })}
+                  options={[
+                    { value: 'H24', label: '24-hour' },
+                    { value: 'H12', label: '12-hour' },
+                  ]}
+                />
               </FormField>
             </CardContent>
           </Card>
@@ -234,7 +236,6 @@ export function SettingsPage() {
             }
           />
 
-          <CategoriesCard accessToken={accessToken} />
           <ExportDataCard accessToken={accessToken} />
 
           <Card>

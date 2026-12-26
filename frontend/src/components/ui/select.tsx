@@ -127,7 +127,7 @@ export function CustomSelect({
       {open && (
         <div
           role="listbox"
-          className="surface-glass absolute z-50 mt-1.5 max-h-56 w-full overflow-y-auto rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] p-1.5 shadow-[var(--shadow-md)]"
+          className="absolute z-50 mt-1.5 max-h-56 w-full overflow-y-auto rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] p-1.5 shadow-[0_18px_48px_rgba(0,0,0,0.48)] ring-1 ring-white/5"
         >
           {options.map((opt) => {
             const active = opt.value === value;

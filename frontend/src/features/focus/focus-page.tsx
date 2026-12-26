@@ -12,7 +12,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  Select,
+  CustomSelect,
   Skeleton,
 } from '../../components/ui';
 import { apiRequest } from '../../lib/api-client';
@@ -309,18 +309,21 @@ export function FocusPage() {
                   ))}
                 </div>
 
-                <Select
+                <CustomSelect
                   value={selectedTaskId}
-                  aria-label={t('focus.linkTask')}
-                  onChange={(e) => setSelectedTaskId(e.target.value)}
-                >
-                  <option value="">{t('focus.noTask')}</option>
-                  {(tasksQuery.data ?? []).map((task) => (
-                    <option key={task.id} value={task.id}>
-                      {task.title}
-                    </option>
-                  ))}
-                </Select>
+                  ariaLabel={t('focus.linkTask')}
+                  placeholder={t('focus.noTask')}
+                  onChange={setSelectedTaskId}
+                  options={[
+                    { value: '', label: t('focus.noTask') },
+                    ...(tasksQuery.data ?? []).map((task) => ({
+                      value: task.id,
+                      label: task.title,
+                      color: task.color || '#6366f1',
+                      icon: <TaskIcon name={task.iconValue} className="h-3.5 w-3.5" />,
+                    })),
+                  ]}
+                />
               </div>
             )}
 

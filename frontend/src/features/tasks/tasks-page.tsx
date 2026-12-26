@@ -11,8 +11,8 @@ import {
   Button,
   Card,
   CardContent,
+  CustomSelect,
   Input,
-  Select,
   Skeleton,
 } from '../../components/ui';
 import { ApiError, apiRequest } from '../../lib/api-client';
@@ -252,18 +252,20 @@ export function TasksPage({ mode }: TasksPageProps) {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <div className="w-36">
-              <Select
+            <div className="w-40">
+              <CustomSelect
                 value={statusFilter}
-                aria-label={t('tasks.allStatuses')}
-                onChange={(e) => setStatusFilter(e.target.value as TaskStatus | '')}
-              >
-                <option value="">{t('tasks.allStatuses')}</option>
-                <option value="PENDING">{t('tasks.status.PENDING')}</option>
-                <option value="IN_PROGRESS">{t('tasks.status.IN_PROGRESS')}</option>
-                <option value="COMPLETED">{t('tasks.status.COMPLETED')}</option>
-                <option value="SKIPPED">{t('tasks.status.SKIPPED')}</option>
-              </Select>
+                ariaLabel={t('tasks.allStatuses')}
+                placeholder={t('tasks.allStatuses')}
+                onChange={(val) => setStatusFilter(val as TaskStatus | '')}
+                options={[
+                  { value: '', label: t('tasks.allStatuses') },
+                  { value: 'PENDING', label: t('tasks.status.PENDING'), color: '#64748b' },
+                  { value: 'IN_PROGRESS', label: t('tasks.status.IN_PROGRESS'), color: '#6366f1' },
+                  { value: 'COMPLETED', label: t('tasks.status.COMPLETED'), color: '#22c55e' },
+                  { value: 'SKIPPED', label: t('tasks.status.SKIPPED'), color: '#f97316' },
+                ]}
+              />
             </div>
           </>
         }
@@ -295,36 +297,39 @@ export function TasksPage({ mode }: TasksPageProps) {
               />
             </div>
             <div className="w-32">
-              <Select
+              <CustomSelect
                 value={newPriority}
-                aria-label="Priority"
-                onChange={(e) => setNewPriority(e.target.value as TaskPriority)}
-              >
-                <option value="LOW">{t('tasks.priority.LOW')}</option>
-                <option value="MEDIUM">{t('tasks.priority.MEDIUM')}</option>
-                <option value="HIGH">{t('tasks.priority.HIGH')}</option>
-                <option value="URGENT">{t('tasks.priority.URGENT')}</option>
-              </Select>
+                ariaLabel="Priority"
+                onChange={(val) => setNewPriority(val as TaskPriority)}
+                options={[
+                  { value: 'LOW', label: t('tasks.priority.LOW'), color: '#64748b' },
+                  { value: 'MEDIUM', label: t('tasks.priority.MEDIUM'), color: '#3b82f6' },
+                  { value: 'HIGH', label: t('tasks.priority.HIGH'), color: '#f59e0b' },
+                  { value: 'URGENT', label: t('tasks.priority.URGENT'), color: '#ef4444' },
+                ]}
+              />
             </div>
             {categories.length > 0 && (
-              <div className="w-36">
-                <Select
+              <div className="w-40">
+                <CustomSelect
                   value={newCategoryId}
-                  aria-label={t('categories.label')}
-                  onChange={(e) => {
-                    const nextId = e.target.value;
+                  ariaLabel={t('categories.label')}
+                  placeholder={t('categories.none')}
+                  onChange={(nextId) => {
                     setNewCategoryId(nextId);
                     const matched = categoriesById.get(nextId);
                     if (matched?.icon) setNewIcon(matched.icon);
                   }}
-                >
-                  <option value="">{t('categories.none')}</option>
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </Select>
+                  options={[
+                    { value: '', label: t('categories.none') },
+                    ...categories.map((cat) => ({
+                      value: cat.id,
+                      label: cat.name,
+                      color: cat.color || '#6366f1',
+                      icon: <TaskIcon name={cat.icon} className="h-3.5 w-3.5" />,
+                    })),
+                  ]}
+                />
               </div>
             )}
             <Button type="submit" loading={createMutation.isPending}>
