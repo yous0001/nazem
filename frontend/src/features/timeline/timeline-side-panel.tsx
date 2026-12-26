@@ -72,7 +72,7 @@ export function TimelineSidePanel({
   const [color, setColor] = useState<string>(STRUCTURED_COLORS[0]);
   const [iconValue, setIconValue] = useState<string | null>('sparkles');
   const [priority, setPriority] = useState<TaskPriority>('MEDIUM');
-  const [saveToTasks, setSaveToTasks] = useState(true);
+  const [saveToTasks, setSaveToTasks] = useState(false);
 
   useEffect(() => {
     setStartTime(suggestedStart);
