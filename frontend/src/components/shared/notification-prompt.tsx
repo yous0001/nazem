@@ -62,6 +62,9 @@ export function NotificationPrompt() {
       } else if (result.reason === 'denied') {
         handleDismiss();
       } else {
+        if (Notification.permission === 'granted') {
+          setVisible(false);
+        }
         showToast({
           message:
             result.reason === 'unconfigured'

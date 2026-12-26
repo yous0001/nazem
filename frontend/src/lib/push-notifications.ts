@@ -11,6 +11,32 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   return output;
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error(`${label} timed out`)), ms);
+    promise
+      .then((value) => {
+        window.clearTimeout(timer);
+        resolve(value);
+      })
+      .catch((err) => {
+        window.clearTimeout(timer);
+        reject(err);
+      });
+  });
+}
+
+async function getActiveRegistration(): Promise<ServiceWorkerRegistration> {
+  let reg = await navigator.serviceWorker.getRegistration('/');
+  if (!reg) {
+    reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+  }
+  if (reg.active) {
+    return reg;
+  }
+  return withTimeout(navigator.serviceWorker.ready, 6000, 'Service worker activation');
+}
+
 export function isPushSupported(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -22,7 +48,7 @@ export function isPushSupported(): boolean {
 
 export async function subscribeToPush(
   accessToken: string,
-): Promise<{ ok: boolean; reason?: 'unsupported' | 'unconfigured' | 'denied' }> {
+): Promise<{ ok: boolean; reason?: 'unsupported' | 'unconfigured' | 'denied' | 'timeout' }> {
   if (!isPushSupported()) {
     return { ok: false, reason: 'unsupported' };
   }
@@ -34,18 +60,35 @@ export async function subscribeToPush(
     return { ok: false, reason: 'unconfigured' };
   }
 
-  const permission = await Notification.requestPermission();
+  const permission =
+    Notification.permission === 'granted'
+      ? 'granted'
+      : await Notification.requestPermission();
   if (permission !== 'granted') {
     return { ok: false, reason: 'denied' };
   }
 
-  const registration = await navigator.serviceWorker.ready;
+  let registration: ServiceWorkerRegistration;
+  try {
+    registration = await getActiveRegistration();
+  } catch {
+    return { ok: false, reason: 'timeout' };
+  }
+
   let subscription = await registration.pushManager.getSubscription();
   if (!subscription) {
-    subscription = await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(keyInfo.publicKey),
-    });
+    try {
+      subscription = await withTimeout(
+        registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(keyInfo.publicKey),
+        }),
+        10000,
+        'Push subscription',
+      );
+    } catch {
+      return { ok: false, reason: 'timeout' };
+    }
   }
 
   const json = subscription.toJSON();
