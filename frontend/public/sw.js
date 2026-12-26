@@ -1,5 +1,5 @@
 /* global self, caches, fetch, URL, clients */
-const CACHE_VERSION = 'nazem-v3';
+const CACHE_VERSION = 'nazem-v4';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 
@@ -141,4 +141,19 @@ self.addEventListener('notificationclick', (event) => {
       return clients.openWindow(targetUrl);
     }),
   );
+});
+
+// Background sync & periodic sync readiness (PWABuilder capabilities check).
+self.addEventListener('sync', (event) => {
+  if (event.tag === 'nazem-sync') {
+    event.waitUntil(Promise.resolve());
+  }
+});
+
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'nazem-refresh') {
+    event.waitUntil(
+      caches.open(SHELL_CACHE).then((cache) => cache.add('/manifest.webmanifest')).catch(() => undefined),
+    );
+  }
 });

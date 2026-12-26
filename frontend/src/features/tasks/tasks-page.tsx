@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, CheckSquare, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { EmptyState, PageHeader, TaskIcon, TaskIconPicker } from '../../components/shared';
 import {
   Alert,
@@ -44,10 +44,23 @@ interface TasksPageProps {
 export function TasksPage({ mode }: TasksPageProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
   const accessToken = useAuthStore((state) => state.accessToken);
   const initialized = useAuthStore((state) => state.initialized);
 
   const [newTitle, setNewTitle] = useState('');
+
+  // Support PWA Web Share Target (/inbox?title=...&text=...&url=...)
+  useEffect(() => {
+    const sharedTitle = searchParams.get('title')?.trim();
+    const sharedText = searchParams.get('text')?.trim();
+    const sharedUrl = searchParams.get('url')?.trim();
+    const combined = [sharedTitle, sharedText, sharedUrl].filter(Boolean).join(' — ');
+    if (combined) {
+      setNewTitle(combined.slice(0, 240));
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
   const [newPriority, setNewPriority] = useState<TaskPriority>('MEDIUM');
   const [newCategoryId, setNewCategoryId] = useState('');
   const [newIcon, setNewIcon] = useState<string | null>('sparkles');
