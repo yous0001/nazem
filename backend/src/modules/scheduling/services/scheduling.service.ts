@@ -13,6 +13,7 @@ import type {
   QueryTimeBlocksDto,
   TimeBlockResponseDto,
   UpdateTimeBlockDto,
+  WidgetTodayResponseDto,
 } from '../dto/time-block.dto';
 import {
   type BulkDuplicateEntry,
@@ -70,6 +71,37 @@ export class SchedulingService {
     const blocks = await this.repository.listBlocks(userId, query);
     const overlappingIds = computeOverlapIds(blocks);
     return blocks.map((b) => toResponse(b, overlappingIds));
+  }
+
+  public async getWidgetToday(
+    userId: string,
+    query: QueryTimeBlocksDto,
+  ): Promise<WidgetTodayResponseDto> {
+    const date = query.localDate ?? new Date().toISOString().slice(0, 10);
+    const startAt = query.startAt ?? `${date}T00:00:00.000Z`;
+    const endAt = query.endAt ?? `${date}T23:59:59.999Z`;
+    const blocks = await this.repository.listBlocks(userId, { startAt, endAt, localDate: date });
+
+    const totalCount = blocks.length;
+    const completedCount = blocks.filter((b) => b.task.status === 'COMPLETED').length;
+    const progressPct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+    const plannedMinutes = blocks.reduce((sum, b) => {
+      if (b.kind !== 'TIMED' || !b.startAt || !b.endAt) return sum;
+      return sum + Math.max(0, Math.round((b.endAt.getTime() - b.startAt.getTime()) / 60_000));
+    }, 0);
+
+    const nextBlocks = blocks.slice(0, 4).map((b) => ({
+      id: b.id,
+      title: b.task.title,
+      status: b.task.status,
+      kind: b.kind,
+      startAt: b.startAt ? b.startAt.toISOString() : null,
+      endAt: b.endAt ? b.endAt.toISOString() : null,
+      color: b.task.color,
+      iconValue: b.task.iconValue,
+    }));
+
+    return { date, totalCount, completedCount, progressPct, plannedMinutes, nextBlocks };
   }
 
   public async createBlock(

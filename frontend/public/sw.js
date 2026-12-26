@@ -1,5 +1,5 @@
 /* global self, caches, fetch, URL, clients */
-const CACHE_VERSION = 'nazem-v4';
+const CACHE_VERSION = 'nazem-v5';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 
@@ -156,4 +156,52 @@ self.addEventListener('periodicsync', (event) => {
       caches.open(SHELL_CACHE).then((cache) => cache.add('/manifest.webmanifest')).catch(() => undefined),
     );
   }
+});
+
+// Windows 11 / Edge PWA Widgets handlers (manifest "widgets").
+async function refreshTodayWidget() {
+  if (!self.widgets || !self.widgets.getByTag) return;
+  try {
+    const widget = await self.widgets.getByTag('nazem-today');
+    if (!widget) return;
+    const [templateRes, dataRes] = await Promise.all([
+      fetch('/widgets/today-template.json'),
+      fetch('/widgets/today-data.json'),
+    ]);
+    if (templateRes.ok && dataRes.ok) {
+      await self.widgets.updateByTag('nazem-today', {
+        template: await templateRes.text(),
+        data: await dataRes.text(),
+      });
+    }
+  } catch {
+    // Ignore unsupported widget environments cleanly.
+  }
+}
+
+self.addEventListener('widgetinstall', (event) => {
+  event.waitUntil(refreshTodayWidget());
+});
+
+self.addEventListener('widgetclick', (event) => {
+  const verbToUrl = {
+    'open-today': '/today',
+    'open-focus': '/focus',
+    'open-inbox': '/inbox',
+  };
+  const targetUrl = verbToUrl[event.action] || '/today';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      for (const client of windowClients) {
+        if ('focus' in client) {
+          void client.focus();
+          if ('navigate' in client) {
+            return client.navigate(targetUrl);
+          }
+          return undefined;
+        }
+      }
+      return clients.openWindow(targetUrl);
+    }),
+  );
 });

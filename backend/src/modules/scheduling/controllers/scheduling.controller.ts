@@ -22,6 +22,7 @@ import {
   QueryTimeBlocksDto,
   TimeBlockResponseDto,
   UpdateTimeBlockDto,
+  WidgetTodayResponseDto,
 } from '../dto/time-block.dto';
 import { SchedulingService } from '../services/scheduling.service';
 
@@ -31,6 +32,16 @@ import { SchedulingService } from '../services/scheduling.service';
 @Controller('time-blocks')
 export class SchedulingController {
   constructor(private readonly service: SchedulingService) {}
+
+  @Get('widget/today')
+  @ApiOperation({ summary: 'Compact read-only summary for OS/mobile widgets' })
+  @ApiOkResponse({ type: WidgetTodayResponseDto })
+  public getWidgetToday(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: QueryTimeBlocksDto,
+  ): Promise<WidgetTodayResponseDto> {
+    return this.service.getWidgetToday(user.id, query);
+  }
 
   @Get()
   @ApiOperation({ summary: 'List scheduled time blocks for a date range or local date' })

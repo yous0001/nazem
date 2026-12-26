@@ -173,6 +173,26 @@ export class DuplicateDayResponseDto {
   @ApiProperty() targetDatesCount!: number;
 }
 
+export class WidgetBlockSummaryDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() title!: string;
+  @ApiProperty({ enum: TaskStatus }) status!: TaskStatus;
+  @ApiProperty({ enum: TimeBlockKind }) kind!: TimeBlockKind;
+  @ApiPropertyOptional({ nullable: true }) startAt!: string | null;
+  @ApiPropertyOptional({ nullable: true }) endAt!: string | null;
+  @ApiPropertyOptional({ nullable: true }) color!: string | null;
+  @ApiPropertyOptional({ nullable: true }) iconValue!: string | null;
+}
+
+export class WidgetTodayResponseDto {
+  @ApiProperty({ example: '2026-12-26' }) date!: string;
+  @ApiProperty() totalCount!: number;
+  @ApiProperty() completedCount!: number;
+  @ApiProperty() progressPct!: number;
+  @ApiProperty() plannedMinutes!: number;
+  @ApiProperty({ type: [WidgetBlockSummaryDto] }) nextBlocks!: WidgetBlockSummaryDto[];
+}
+
 export class TimeBlockTaskSummaryDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty() title!: string;
