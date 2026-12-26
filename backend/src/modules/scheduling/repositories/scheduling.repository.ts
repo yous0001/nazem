@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../../core/database/prisma.service';
 import type { QueryTimeBlocksDto } from '../dto/time-block.dto';
 
@@ -170,74 +171,77 @@ export class SchedulingRepository {
       return { createdCount: 0, skippedCount: 0 };
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      const existingKeys = new Set<string>();
-      if (skipExisting) {
-        const timedStarts = entries
-          .map((e) => e.startAt)
-          .filter((d): d is Date => d !== null);
-        const allDayDates = entries
-          .map((e) => e.localDate)
-          .filter((d): d is Date => d !== null);
+    return this.prisma.$transaction(
+      async (tx) => {
+        const existingKeys = new Set<string>();
+        if (skipExisting) {
+          const timedStarts = entries
+            .map((e) => e.startAt)
+            .filter((d): d is Date => d !== null);
+          const allDayDates = entries
+            .map((e) => e.localDate)
+            .filter((d): d is Date => d !== null);
 
-        const existingOr: Prisma.TimeBlockWhereInput[] = [];
-        if (timedStarts.length > 0) {
-          existingOr.push({ kind: 'TIMED', startAt: { in: timedStarts } });
-        }
-        if (allDayDates.length > 0) {
-          existingOr.push({ kind: 'ALL_DAY', localDate: { in: allDayDates } });
-        }
+          const existingOr: Prisma.TimeBlockWhereInput[] = [];
+          if (timedStarts.length > 0) {
+            existingOr.push({ kind: 'TIMED', startAt: { in: timedStarts } });
+          }
+          if (allDayDates.length > 0) {
+            existingOr.push({ kind: 'ALL_DAY', localDate: { in: allDayDates } });
+          }
 
-        if (existingOr.length > 0) {
-          const existing = await tx.timeBlock.findMany({
-            where: { userId, OR: existingOr },
-            select: {
-              kind: true,
-              startAt: true,
-              localDate: true,
-              task: { select: { title: true } },
-            },
-          });
-          for (const row of existing) {
-            const stamp =
-              row.kind === 'TIMED'
-                ? row.startAt?.toISOString() ?? ''
-                : row.localDate?.toISOString().slice(0, 10) ?? '';
-            existingKeys.add(`${row.kind}|${stamp}|${row.task.title.toLowerCase()}`);
+          if (existingOr.length > 0) {
+            const existing = await tx.timeBlock.findMany({
+              where: { userId, OR: existingOr },
+              select: {
+                kind: true,
+                startAt: true,
+                localDate: true,
+                task: { select: { title: true } },
+              },
+            });
+            for (const row of existing) {
+              const stamp =
+                row.kind === 'TIMED'
+                  ? row.startAt?.toISOString() ?? ''
+                  : row.localDate?.toISOString().slice(0, 10) ?? '';
+              existingKeys.add(`${row.kind}|${stamp}|${row.task.title.toLowerCase()}`);
+            }
           }
         }
-      }
 
-      const uniqueTaskIds = Array.from(new Set(entries.map((e) => e.sourceTaskId)));
-      const sourceTasks = cloneTask
-        ? await tx.task.findMany({ where: { userId, id: { in: uniqueTaskIds } } })
-        : [];
-      const sourceTaskMap = new Map(sourceTasks.map((t) => [t.id, t]));
+        const uniqueTaskIds = Array.from(new Set(entries.map((e) => e.sourceTaskId)));
+        const sourceTasks = cloneTask
+          ? await tx.task.findMany({ where: { userId, id: { in: uniqueTaskIds } } })
+          : [];
+        const sourceTaskMap = new Map(sourceTasks.map((t) => [t.id, t]));
 
-      let createdCount = 0;
-      let skippedCount = 0;
+        const tasksToCreate: Prisma.TaskCreateManyInput[] = [];
+        const blocksToCreate: Prisma.TimeBlockCreateManyInput[] = [];
+        let skippedCount = 0;
 
-      for (const entry of entries) {
-        const stamp =
-          entry.kind === 'TIMED'
-            ? entry.startAt?.toISOString() ?? ''
-            : entry.localDate?.toISOString().slice(0, 10) ?? '';
-        const dedupeKey = `${entry.kind}|${stamp}|${entry.title.toLowerCase()}`;
+        for (const entry of entries) {
+          const stamp =
+            entry.kind === 'TIMED'
+              ? entry.startAt?.toISOString() ?? ''
+              : entry.localDate?.toISOString().slice(0, 10) ?? '';
+          const dedupeKey = `${entry.kind}|${stamp}|${entry.title.toLowerCase()}`;
 
-        if (skipExisting && existingKeys.has(dedupeKey)) {
-          skippedCount += 1;
-          continue;
-        }
-
-        let targetTaskId = entry.sourceTaskId;
-        if (cloneTask) {
-          const sourceTask = sourceTaskMap.get(entry.sourceTaskId);
-          if (!sourceTask) {
+          if (skipExisting && existingKeys.has(dedupeKey)) {
             skippedCount += 1;
             continue;
           }
-          const cloned = await tx.task.create({
-            data: {
+
+          let targetTaskId = entry.sourceTaskId;
+          if (cloneTask) {
+            const sourceTask = sourceTaskMap.get(entry.sourceTaskId);
+            if (!sourceTask) {
+              skippedCount += 1;
+              continue;
+            }
+            targetTaskId = randomUUID();
+            tasksToCreate.push({
+              id: targetTaskId,
               userId,
               spaceId: sourceTask.spaceId,
               projectId: sourceTask.projectId,
@@ -251,14 +255,10 @@ export class SchedulingRepository {
               iconType: sourceTask.iconType,
               iconValue: sourceTask.iconValue,
               showInTasks: sourceTask.showInTasks,
-            },
-            select: { id: true },
-          });
-          targetTaskId = cloned.id;
-        }
+            });
+          }
 
-        await tx.timeBlock.create({
-          data: {
+          blocksToCreate.push({
             userId,
             taskId: targetTaskId,
             kind: entry.kind,
@@ -266,13 +266,20 @@ export class SchedulingRepository {
             endAt: entry.endAt,
             localDate: entry.localDate,
             timezone: entry.timezone,
-          },
-        });
-        existingKeys.add(dedupeKey);
-        createdCount += 1;
-      }
+          });
+          existingKeys.add(dedupeKey);
+        }
 
-      return { createdCount, skippedCount };
-    });
+        if (tasksToCreate.length > 0) {
+          await tx.task.createMany({ data: tasksToCreate });
+        }
+        if (blocksToCreate.length > 0) {
+          await tx.timeBlock.createMany({ data: blocksToCreate });
+        }
+
+        return { createdCount: blocksToCreate.length, skippedCount };
+      },
+      { maxWait: 5_000, timeout: 15_000 },
+    );
   }
 }

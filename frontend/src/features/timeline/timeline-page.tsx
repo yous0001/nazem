@@ -292,7 +292,14 @@ export function TimelinePage() {
         durationMs: 3000,
       });
     },
-    onError: handleConflict,
+    onError: (err: unknown) => {
+      handleConflict(err);
+      showToast({
+        message: err instanceof Error ? err.message : t('timeline.conflictError'),
+        variant: 'danger',
+        durationMs: 4000,
+      });
+    },
   });
 
   const duplicateDayMutation = useMutation({
@@ -321,7 +328,14 @@ export function TimelinePage() {
         durationMs: 3500,
       });
     },
-    onError: handleConflict,
+    onError: (err: unknown) => {
+      handleConflict(err);
+      showToast({
+        message: err instanceof Error ? err.message : t('timeline.conflictError'),
+        variant: 'danger',
+        durationMs: 4000,
+      });
+    },
   });
 
   const updateBlockMutation = useMutation({
