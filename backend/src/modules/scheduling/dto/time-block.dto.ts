@@ -7,6 +7,7 @@ import {
   IsBoolean,
   IsDateString,
   IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -160,6 +161,11 @@ export class DuplicateDayDto {
   @IsBoolean()
   skipExisting?: boolean;
 
+  @ApiPropertyOptional({ enum: ['skip', 'replace'], default: 'skip' })
+  @IsOptional()
+  @IsIn(['skip', 'replace'])
+  onConflict?: 'skip' | 'replace';
+
   @ApiPropertyOptional({ example: 'Africa/Cairo' })
   @IsOptional()
   @IsString()
@@ -170,6 +176,7 @@ export class DuplicateDayDto {
 export class DuplicateDayResponseDto {
   @ApiProperty() createdCount!: number;
   @ApiProperty() skippedCount!: number;
+  @ApiProperty() replacedCount!: number;
   @ApiProperty() targetDatesCount!: number;
 }
 

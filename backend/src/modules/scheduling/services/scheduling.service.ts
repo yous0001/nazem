@@ -273,7 +273,12 @@ export class SchedulingService {
     );
 
     if (selectedBlocks.length === 0 || uniqueTargets.length === 0) {
-      return { createdCount: 0, skippedCount: 0, targetDatesCount: uniqueTargets.length };
+      return {
+        createdCount: 0,
+        skippedCount: 0,
+        replacedCount: 0,
+        targetDatesCount: uniqueTargets.length,
+      };
     }
 
     const entries: BulkDuplicateEntry[] = [];
@@ -308,16 +313,20 @@ export class SchedulingService {
       }
     }
 
+    const onConflict: 'skip' | 'replace' =
+      dto.onConflict ?? (dto.skipExisting === false ? 'replace' : 'skip');
+
     const result = await this.repository.duplicateEntriesBatch(
       userId,
       entries,
       dto.cloneTask !== false,
-      dto.skipExisting !== false,
+      onConflict,
     );
 
     return {
       createdCount: result.createdCount,
       skippedCount: result.skippedCount,
+      replacedCount: result.replacedCount,
       targetDatesCount: uniqueTargets.length,
     };
   }

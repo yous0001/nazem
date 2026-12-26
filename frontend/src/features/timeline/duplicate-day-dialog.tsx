@@ -9,7 +9,7 @@ import { formatLocalDateKey, formatTimeLabel, shiftDateKey } from './timeline-ut
 export interface DuplicateDayPayload {
   targetDates: string[];
   blockIds: string[];
-  skipExisting: boolean;
+  onConflict: 'skip' | 'replace';
 }
 
 interface DuplicateDayDialogProps {
@@ -48,7 +48,7 @@ export function DuplicateDayDialog({
   const [weekdays, setWeekdays] = useState<number[]>([]);
   const [weeksCount, setWeeksCount] = useState<number>(4);
   const [selectedBlockIds, setSelectedBlockIds] = useState<string[]>([]);
-  const [skipExisting, setSkipExisting] = useState(true);
+  const [onConflict, setOnConflict] = useState<'skip' | 'replace'>('skip');
 
   useEffect(() => {
     if (!open) return;
@@ -60,7 +60,7 @@ export function DuplicateDayDialog({
     setWeekdays([srcWeekday]);
     setWeeksCount(4);
     setSelectedBlockIds(blocks.map((b) => b.id));
-    setSkipExisting(true);
+    setOnConflict('skip');
   }, [open, sourceDate, blocks]);
 
   const upcomingDays = useMemo(
@@ -144,7 +144,7 @@ export function DuplicateDayDialog({
     onSubmit({
       targetDates,
       blockIds: selectedBlockIds,
-      skipExisting,
+      onConflict,
     });
   };
 
@@ -399,15 +399,37 @@ export function DuplicateDayDialog({
                 </div>
               </div>
 
-              <label className="flex cursor-pointer items-center gap-2.5 text-xs text-[var(--text-secondary)]">
-                <input
-                  type="checkbox"
-                  checked={skipExisting}
-                  onChange={(e) => setSkipExisting(e.target.checked)}
-                  className="h-4 w-4 cursor-pointer rounded border-[var(--border-strong)] accent-[var(--accent)]"
-                />
-                <span>{t('timeline.skipExisting')}</span>
-              </label>
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-medium text-[var(--muted)]">
+                  {t('timeline.conflictStrategyLabel')}
+                </p>
+                <div className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--surface-subtle)] p-1">
+                  <button
+                    type="button"
+                    onClick={() => setOnConflict('skip')}
+                    className={cn(
+                      'cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition-all',
+                      onConflict === 'skip'
+                        ? 'bg-[var(--surface)] text-[var(--text)] shadow-sm'
+                        : 'text-[var(--muted)] hover:text-[var(--text)]',
+                    )}
+                  >
+                    {t('timeline.conflictSkip')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOnConflict('replace')}
+                    className={cn(
+                      'cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition-all',
+                      onConflict === 'replace'
+                        ? 'bg-[var(--surface)] text-[var(--warning)] shadow-sm'
+                        : 'text-[var(--muted)] hover:text-[var(--text)]',
+                    )}
+                  >
+                    {t('timeline.conflictReplace')}
+                  </button>
+                </div>
+              </div>
             </>
           )}
         </div>

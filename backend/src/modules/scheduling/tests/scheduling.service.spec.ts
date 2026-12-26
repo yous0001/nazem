@@ -239,7 +239,11 @@ describe('SchedulingService', () => {
         },
       },
     ]);
-    repository.duplicateEntriesBatch.mockResolvedValue({ createdCount: 2, skippedCount: 0 });
+    repository.duplicateEntriesBatch.mockResolvedValue({
+      createdCount: 2,
+      skippedCount: 0,
+      replacedCount: 0,
+    });
 
     const res = await service.duplicateDay('u1', {
       sourceDate: '2026-12-26',
@@ -252,7 +256,12 @@ describe('SchedulingService', () => {
       timezone: 'UTC',
     });
 
-    expect(res).toEqual({ createdCount: 2, skippedCount: 0, targetDatesCount: 2 });
+    expect(res).toEqual({
+      createdCount: 2,
+      skippedCount: 0,
+      replacedCount: 0,
+      targetDatesCount: 2,
+    });
     expect(repository.duplicateEntriesBatch).toHaveBeenCalledWith(
       'u1',
       [
@@ -270,7 +279,7 @@ describe('SchedulingService', () => {
         }),
       ],
       true,
-      true,
+      'skip',
     );
   });
 });

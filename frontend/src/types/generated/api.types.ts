@@ -174,12 +174,14 @@ export interface DuplicateDayRequest {
   blockIds?: string[];
   cloneTask?: boolean;
   skipExisting?: boolean;
+  onConflict?: 'skip' | 'replace';
   timezone?: string;
 }
 
 export interface DuplicateDayResponse {
   createdCount: number;
   skippedCount: number;
+  replacedCount?: number;
   targetDatesCount: number;
 }
 

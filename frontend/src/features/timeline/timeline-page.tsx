@@ -314,16 +314,22 @@ export function TimelinePage() {
       invalidate();
       showToast({
         message:
-          res.skippedCount > 0
-            ? t('timeline.duplicateSuccessSkipped', {
+          (res.replacedCount ?? 0) > 0
+            ? t('timeline.duplicateSuccessReplaced', {
                 created: res.createdCount,
                 days: res.targetDatesCount,
-                skipped: res.skippedCount,
+                replaced: res.replacedCount,
               })
-            : t('timeline.duplicateSuccess', {
-                created: res.createdCount,
-                days: res.targetDatesCount,
-              }),
+            : res.skippedCount > 0
+              ? t('timeline.duplicateSuccessSkipped', {
+                  created: res.createdCount,
+                  days: res.targetDatesCount,
+                  skipped: res.skippedCount,
+                })
+              : t('timeline.duplicateSuccess', {
+                  created: res.createdCount,
+                  days: res.targetDatesCount,
+                }),
         variant: 'success',
         durationMs: 3500,
       });
@@ -822,7 +828,7 @@ export function TimelinePage() {
             targetDates: payload.targetDates,
             blockIds: payload.blockIds,
             cloneTask: true,
-            skipExisting: payload.skipExisting,
+            onConflict: payload.onConflict,
             timezone,
           })
         }
