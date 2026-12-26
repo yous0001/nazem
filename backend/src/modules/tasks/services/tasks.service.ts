@@ -51,6 +51,7 @@ export class TasksService {
         color: dto.color ?? null,
         iconType: dto.iconType ?? (dto.iconValue ? 'lucide' : null),
         iconValue: dto.iconValue ?? null,
+        showInTasks: dto.showInTasks ?? true,
       },
       dto.tagIds ?? [],
     );
@@ -86,6 +87,7 @@ export class TasksService {
         ...(dto.color !== undefined ? { color: dto.color } : {}),
         ...(dto.iconType !== undefined ? { iconType: dto.iconType } : {}),
         ...(dto.iconValue !== undefined ? { iconValue: dto.iconValue } : {}),
+        ...(dto.showInTasks !== undefined ? { showInTasks: dto.showInTasks } : {}),
       },
       dto.tagIds,
     );

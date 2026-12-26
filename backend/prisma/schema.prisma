@@ -247,6 +247,7 @@ model Task {
   color                    String?             @db.VarChar(16)
   iconType                 String?             @map("icon_type") @db.VarChar(32)
   iconValue                String?             @map("icon_value") @db.VarChar(64)
+  showInTasks              Boolean             @default(true) @map("show_in_tasks")
   completedAt              DateTime?           @map("completed_at") @db.Timestamptz(3)
   archivedAt               DateTime?           @map("archived_at") @db.Timestamptz(3)
   version                  Int                 @default(1)
@@ -264,6 +265,7 @@ model Task {
 
   @@unique([userId, id])
   @@index([userId, status, createdAt])
+  @@index([userId, showInTasks, status])
   @@index([userId, spaceId, status])
   @@index([userId, projectId, status])
   @@index([userId, dueAt])

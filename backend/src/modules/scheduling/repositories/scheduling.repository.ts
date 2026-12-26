@@ -113,6 +113,7 @@ export class SchedulingRepository {
             color: sourceTask.color,
             iconType: sourceTask.iconType,
             iconValue: sourceTask.iconValue,
+            showInTasks: sourceTask.showInTasks,
           },
           select: { id: true },
         });
@@ -249,6 +250,7 @@ export class SchedulingRepository {
               color: sourceTask.color,
               iconType: sourceTask.iconType,
               iconValue: sourceTask.iconValue,
+              showInTasks: sourceTask.showInTasks,
             },
             select: { id: true },
           });

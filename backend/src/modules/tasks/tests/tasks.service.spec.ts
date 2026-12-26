@@ -70,6 +70,7 @@ describe('TasksService', () => {
       color: null,
       iconType: null,
       iconValue: null,
+      showInTasks: true,
       completedAt: null,
       archivedAt: null,
       version: 1,

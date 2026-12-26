@@ -320,6 +320,30 @@
     "error": "Could not update categories. Please try again.",
     "empty": "No categories yet. Create your first category above."
   },
+  "export": {
+    "title": "Export Data",
+    "description": "Download your tasks and schedule as JSON, CSV, or an .ics calendar file.",
+    "json": "Export JSON",
+    "csv": "Export CSV",
+    "ics": "Export .ics",
+    "done": "Export downloaded.",
+    "failed": "Could not export data. Please try again."
+  },
+  "templates": {
+    "button": "Templates",
+    "title": "Day routine templates",
+    "description": "Save a day's schedule and apply it to any date in one click.",
+    "saveCurrent": "Save current day as template",
+    "namePlaceholder": "e.g. Workday, Study Day, Gym Day...",
+    "save": "Save",
+    "saved": "Template saved.",
+    "apply": "Apply",
+    "applied": "Applied \"{{name}}\" ({{count}} tasks).",
+    "deleted": "Template deleted.",
+    "empty": "No saved templates yet. Save a day's tasks above to reuse them anytime.",
+    "blocksCount": "{{count}} block(s)",
+    "noBlocksToday": "Schedule at least one task on this day to save it as a template."
+  },
   "landing": {
     "navFeatures": "Features",
     "navHow": "How it works",

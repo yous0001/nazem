@@ -16,6 +16,7 @@ export class TasksRepository {
     const where: Prisma.TaskWhereInput = {
       userId,
       ...(query.includeArchived ? {} : { archivedAt: null }),
+      ...(query.includeTimelineOnly ? {} : { showInTasks: true }),
       ...(query.status ? { status: query.status } : {}),
       ...(query.priority ? { priority: query.priority } : {}),
       ...(query.spaceId ? { spaceId: query.spaceId } : {}),

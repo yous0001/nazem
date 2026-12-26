@@ -155,6 +155,7 @@ export interface CreateTaskRequest {
   color?: string;
   iconType?: string;
   iconValue?: string;
+  showInTasks?: boolean;
 }
 
 export interface DuplicateTimeBlockRequest {
@@ -191,6 +192,7 @@ export interface UpdateTaskRequest {
   color?: string;
   iconType?: string | null;
   iconValue?: string | null;
+  showInTasks?: boolean;
 }
 
 export type TimeBlockKind = 'TIMED' | 'ALL_DAY';

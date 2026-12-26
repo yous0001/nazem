@@ -96,6 +96,11 @@ export class CreateTaskDto {
   @IsString()
   @MaxLength(64)
   iconValue?: string;
+
+  @ApiPropertyOptional({ default: true })
+  @IsOptional()
+  @IsBoolean()
+  showInTasks?: boolean;
 }
 
 export class UpdateTaskDto {
@@ -181,6 +186,11 @@ export class UpdateTaskDto {
   @IsString()
   @MaxLength(64)
   iconValue?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  showInTasks?: boolean;
 }
 
 export class QueryTasksDto {
@@ -225,6 +235,12 @@ export class QueryTasksDto {
   @Transform(({ value }: { value: unknown }) => value === 'true' || value === true)
   @IsBoolean()
   includeArchived?: boolean;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => value === 'true' || value === true)
+  @IsBoolean()
+  includeTimelineOnly?: boolean;
 }
 
 export class CreateChecklistItemDto {
@@ -293,6 +309,7 @@ export class TaskResponseDto {
   @ApiPropertyOptional({ nullable: true }) color!: string | null;
   @ApiPropertyOptional({ nullable: true }) iconType!: string | null;
   @ApiPropertyOptional({ nullable: true }) iconValue!: string | null;
+  @ApiProperty() showInTasks!: boolean;
   @ApiPropertyOptional({ nullable: true }) completedAt!: string | null;
   @ApiPropertyOptional({ nullable: true }) archivedAt!: string | null;
   @ApiProperty() version!: number;

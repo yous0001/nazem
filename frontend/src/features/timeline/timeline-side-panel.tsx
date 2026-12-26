@@ -311,7 +311,15 @@ export function TimelineSidePanel({
               <select
                 value={categoryId}
                 aria-label={t('categories.label')}
-                onChange={(e) => setCategoryId(e.target.value)}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setCategoryId(nextId);
+                  const matched = categories.find((c) => c.id === nextId);
+                  if (matched) {
+                    if (matched.color) setColor(matched.color);
+                    if (matched.icon) setIconValue(matched.icon);
+                  }
+                }}
                 className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3 text-xs text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
               >
                 <option value="">{t('categories.none')}</option>

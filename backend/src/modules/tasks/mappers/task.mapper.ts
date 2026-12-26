@@ -33,6 +33,7 @@ export function toTaskResponse(task: TaskWithRelations): TaskResponseDto {
     color: task.color,
     iconType: task.iconType,
     iconValue: task.iconValue,
+    showInTasks: task.showInTasks,
     completedAt: task.completedAt ? task.completedAt.toISOString() : null,
     archivedAt: task.archivedAt ? task.archivedAt.toISOString() : null,
     version: task.version,

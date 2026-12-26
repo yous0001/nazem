@@ -5,6 +5,7 @@ import {
   Check,
   Clock,
   Copy,
+  Layers,
   Lock,
   Plus,
   Trash2,
@@ -39,6 +40,7 @@ import type {
 } from '../../types/generated/api.types';
 import { DayTimelineCanvas } from './day-timeline-canvas';
 import { DuplicateDayDialog } from './duplicate-day-dialog';
+import { type RoutineTemplate, RoutineTemplatesDialog } from './routine-templates-dialog';
 import { TaskEditDialog, type TaskEditSavePayload } from './task-edit-dialog';
 import { TimelineSidePanel } from './timeline-side-panel';
 import {
@@ -72,6 +74,7 @@ export function TimelinePage() {
   const [conflictMsg, setConflictMsg] = useState<string | null>(null);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [duplicateDayOpen, setDuplicateDayOpen] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [editingBlock, setEditingBlock] = useState<TimeBlockResponse | null>(null);
 
   const prefsQuery = useQuery({
@@ -178,6 +181,7 @@ export function TimelinePage() {
           color: input.color,
           ...(input.iconValue ? { iconType: 'lucide', iconValue: input.iconValue } : {}),
           estimatedDurationMinutes: input.durationMinutes,
+          showInTasks: input.saveToTasks,
         } satisfies CreateTaskRequest),
       });
 
@@ -230,6 +234,65 @@ export function TimelinePage() {
         body: JSON.stringify(payload),
       }),
     onSuccess: invalidate,
+  });
+
+  const applyTemplateMutation = useMutation({
+    mutationFn: async (template: RoutineTemplate) => {
+      for (const item of template.items) {
+        const created = await apiRequest<TaskResponse>('/tasks', {
+          method: 'POST',
+          accessToken,
+          body: JSON.stringify({
+            title: item.title,
+            priority: item.priority,
+            ...(item.categoryId ? { categoryId: item.categoryId } : {}),
+            ...(item.color ? { color: item.color } : {}),
+            ...(item.iconValue ? { iconType: 'lucide', iconValue: item.iconValue } : {}),
+            estimatedDurationMinutes: item.durationMinutes,
+            showInTasks: false,
+          } satisfies CreateTaskRequest),
+        });
+        if (item.kind === 'ALL_DAY') {
+          await apiRequest<TimeBlockResponse>('/time-blocks', {
+            method: 'POST',
+            accessToken,
+            body: JSON.stringify({
+              taskId: created.id,
+              kind: 'ALL_DAY',
+              localDate: dateKey,
+              timezone,
+            }),
+          });
+        } else {
+          const startIso = buildIsoForLocalDateTime(dateKey, item.startTime);
+          const endIso = new Date(
+            new Date(startIso).getTime() + item.durationMinutes * 60_000,
+          ).toISOString();
+          await apiRequest<TimeBlockResponse>('/time-blocks', {
+            method: 'POST',
+            accessToken,
+            body: JSON.stringify({
+              taskId: created.id,
+              kind: 'TIMED',
+              startAt: startIso,
+              endAt: endIso,
+              timezone,
+            }),
+          });
+        }
+      }
+      return template;
+    },
+    onSuccess: (template) => {
+      setTemplatesOpen(false);
+      invalidate();
+      showToast({
+        message: t('templates.applied', { name: template.name, count: template.items.length }),
+        variant: 'success',
+        durationMs: 3000,
+      });
+    },
+    onError: handleConflict,
   });
 
   const duplicateDayMutation = useMutation({
@@ -526,7 +589,11 @@ export function TimelinePage() {
           </div>
         }
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setTemplatesOpen(true)}>
+              <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('templates.button')}</span>
+            </Button>
             {allBlocks.length > 0 && (
               <Button variant="outline" size="sm" onClick={() => setDuplicateDayOpen(true)}>
                 <Copy className="h-3.5 w-3.5" aria-hidden="true" />
@@ -745,6 +812,15 @@ export function TimelinePage() {
             timezone,
           })
         }
+      />
+
+      <RoutineTemplatesDialog
+        open={templatesOpen}
+        blocks={allBlocks}
+        applying={applyTemplateMutation.isPending}
+        onClose={() => setTemplatesOpen(false)}
+        onApply={(tpl) => applyTemplateMutation.mutate(tpl)}
+        onNotify={(msg) => showToast({ message: msg, variant: 'success', durationMs: 2500 })}
       />
     </div>
   );

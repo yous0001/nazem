@@ -43,7 +43,7 @@ export function AnalyticsPage() {
 
   const tasksQuery = useQuery({
     queryKey: ['tasks', 'analytics'],
-    queryFn: () => apiRequest<TaskResponse[]>('/tasks', { accessToken }),
+    queryFn: () => apiRequest<TaskResponse[]>('/tasks?includeTimelineOnly=true', { accessToken }),
     enabled: Boolean(accessToken),
   });
 
