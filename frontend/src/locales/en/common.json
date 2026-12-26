@@ -170,7 +170,12 @@
     "endTime": "End",
     "invalidRange": "End time must be after start time.",
     "pickOnTimelineHint": "Or click any hour on the timeline to pick start time.",
-    "saveToTasks": "Also keep in Saved Tasks"
+    "saveToTasks": "Also keep in Saved Tasks",
+    "editTask": "Edit task",
+    "checklistProgress": "Checklist ({{done}}/{{total}})",
+    "taskUpdated": "Task updated.",
+    "taskUnscheduled": "Removed from timeline.",
+    "undo": "Undo"
   },
   "profile": {
     "title": "Profile",

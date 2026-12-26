@@ -4,12 +4,14 @@ import {
   Check,
   Copy,
   GripVertical,
+  ListChecks,
   Moon,
+  Pencil,
   Plus,
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { type PointerEvent as ReactPointerEvent, useRef, useState } from 'react';
+import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TaskIcon } from '../../components/shared';
 import { Badge, Button, TimePicker } from '../../components/ui';
@@ -51,10 +53,12 @@ interface DayTimelineCanvasProps {
   use24h: boolean;
   locale: string;
   blocks: TimeBlockResponse[];
+  checklistCounts?: Record<string, { done: number; total: number }>;
   selectedStart: string;
   onSelectSlot: (hhmm: string) => void;
   onSaveSleepWindow: (wakeUpTime: string, bedtime: string) => void;
   onToggleComplete: (block: TimeBlockResponse) => void;
+  onEditBlock: (block: TimeBlockResponse) => void;
   onMoveOrResize: (block: TimeBlockResponse, nextStartMin: number, nextEndMin: number) => void;
   onDuplicateToday: (block: TimeBlockResponse) => void;
   onCopyTomorrow: (block: TimeBlockResponse) => void;
@@ -75,10 +79,12 @@ export function DayTimelineCanvas({
   use24h,
   locale,
   blocks,
+  checklistCounts = {},
   selectedStart,
   onSelectSlot,
   onSaveSleepWindow,
   onToggleComplete,
+  onEditBlock,
   onMoveOrResize,
   onDuplicateToday,
   onCopyTomorrow,
@@ -99,6 +105,32 @@ export function DayTimelineCanvas({
   const [draftWake, setDraftWake] = useState(wakeUpTime);
   const [draftBed, setDraftBed] = useState(bedtime);
   const dragRef = useRef<DragState | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const nowLineRef = useRef<HTMLDivElement | null>(null);
+  const scrolledRef = useRef(false);
+
+  useEffect(() => {
+    if (!isToday || scrolledRef.current || !nowLineRef.current) return;
+    scrolledRef.current = true;
+    if (typeof nowLineRef.current.scrollIntoView === 'function') {
+      nowLineRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [isToday, dateKey]);
+
+  const clearLongPress = (): void => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  const triggerHaptic = (): void => {
+    try {
+      navigator.vibrate?.(12);
+    } catch {
+      // Ignore unsupported vibrate APIs.
+    }
+  };
 
   const now = new Date();
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
@@ -115,24 +147,45 @@ export function DayTimelineCanvas({
     startMinutes: number,
     endMinutes: number,
   ): void => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 && event.pointerType === 'mouse') return;
     const target = event.target as HTMLElement;
     if (target.closest('button')) return;
 
-    event.stopPropagation();
-    event.currentTarget.setPointerCapture(event.pointerId);
+    const currentTarget = event.currentTarget;
+    const pointerId = event.pointerId;
+    const originY = event.clientY;
 
-    const next: DragState = {
-      blockId: block.id,
-      mode,
-      originY: event.clientY,
-      initialStartMin: startMinutes,
-      initialEndMin: endMinutes,
-      currentStartMin: startMinutes,
-      currentEndMin: endMinutes,
+    const engage = (): void => {
+      try {
+        currentTarget.setPointerCapture(pointerId);
+      } catch {
+        // Pointer may have already ended.
+      }
+      const next: DragState = {
+        blockId: block.id,
+        mode,
+        originY,
+        initialStartMin: startMinutes,
+        initialEndMin: endMinutes,
+        currentStartMin: startMinutes,
+        currentEndMin: endMinutes,
+      };
+      dragRef.current = next;
+      setDrag(next);
+      triggerHaptic();
     };
-    dragRef.current = next;
-    setDrag(next);
+
+    if (event.pointerType === 'touch' && mode === 'move') {
+      clearLongPress();
+      longPressTimerRef.current = window.setTimeout(() => {
+        longPressTimerRef.current = null;
+        engage();
+      }, 240);
+      return;
+    }
+
+    event.stopPropagation();
+    engage();
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLElement>): void => {
@@ -165,6 +218,7 @@ export function DayTimelineCanvas({
       const updated: DragState = { ...active, currentStartMin, currentEndMin };
       dragRef.current = updated;
       setDrag(updated);
+      triggerHaptic();
     }
   };
 
@@ -172,6 +226,7 @@ export function DayTimelineCanvas({
     event: ReactPointerEvent<HTMLElement>,
     block: TimeBlockResponse,
   ): void => {
+    clearLongPress();
     const active = dragRef.current;
     if (!active || active.blockId !== block.id) return;
 
@@ -366,6 +421,7 @@ export function DayTimelineCanvas({
         {/* Live current-time indicator anchored on the central line */}
         {showNowLine && (
           <div
+            ref={nowLineRef}
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 z-20 flex items-center"
             style={{ top: ((nowMinutes - minBound) / 60) * HOUR_HEIGHT }}
@@ -447,6 +503,16 @@ export function DayTimelineCanvas({
                   </div>
                 )}
 
+                {/* Live floating time pill while dragging/resizing */}
+                {isDragging && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-7 start-8 z-40 rounded-full border border-[var(--accent)]/60 bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--accent)] shadow-[var(--shadow-md)] tabular-nums"
+                  >
+                    {startLabel} – {endLabel} ({formatDurationLabel(liveDuration)})
+                  </div>
+                )}
+
                 {/* Glassmorphic Event Card */}
                 <div
                   onPointerDown={(e) => startDrag(e, block, 'move', startMinutes, endMinutes)}
@@ -455,6 +521,7 @@ export function DayTimelineCanvas({
                   onPointerCancel={(e) => handlePointerUp(e, block)}
                   style={{
                     height: '100%',
+                    touchAction: isDragging ? 'none' : 'pan-y',
                     background: `linear-gradient(125deg, ${accent}24 0%, var(--surface) 70%)`,
                     borderInlineStartColor: accent,
                     boxShadow: isDragging
@@ -501,9 +568,19 @@ export function DayTimelineCanvas({
                           )}
                         </div>
                         {(!compact || isDragging) && (
-                          <p className="mt-0.5 whitespace-nowrap text-[11px] font-medium text-[var(--muted)] tabular-nums">
-                            {startLabel} – {endLabel}
-                          </p>
+                          <div className="mt-0.5 flex items-center gap-2">
+                            <p className="whitespace-nowrap text-[11px] font-medium text-[var(--muted)] tabular-nums">
+                              {startLabel} – {endLabel}
+                            </p>
+                            {checklistCounts[block.taskId] &&
+                              checklistCounts[block.taskId].total > 0 && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--muted)] tabular-nums">
+                                  <ListChecks className="h-2.5 w-2.5" aria-hidden="true" />
+                                  {checklistCounts[block.taskId].done}/
+                                  {checklistCounts[block.taskId].total}
+                                </span>
+                              )}
+                          </div>
                         )}
                       </div>
                     </div>
@@ -516,6 +593,16 @@ export function DayTimelineCanvas({
                           : 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100',
                       )}
                     >
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 rounded-lg text-[var(--muted)] hover:text-[var(--accent)]"
+                        title={t('timeline.editTask')}
+                        aria-label={t('timeline.editTask')}
+                        onClick={() => onEditBlock(block)}
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </Button>
                       <Button
                         variant="ghost"
                         size="icon"
@@ -557,7 +644,7 @@ export function DayTimelineCanvas({
                     onPointerMove={handlePointerMove}
                     onPointerUp={(e) => handlePointerUp(e, block)}
                     onPointerCancel={(e) => handlePointerUp(e, block)}
-                    className="absolute inset-x-0 bottom-0 flex h-2.5 cursor-ns-resize items-center justify-center"
+                    className="absolute inset-x-0 bottom-0 flex h-5 cursor-ns-resize touch-none items-center justify-center sm:h-2.5"
                   >
                     <span className="h-1 w-12 rounded-full bg-[var(--muted)]/0 transition-colors group-hover:bg-[var(--muted)]/50" />
                   </div>

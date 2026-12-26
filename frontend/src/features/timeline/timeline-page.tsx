@@ -8,8 +8,10 @@ import { Alert, Badge, Button, Skeleton } from '../../components/ui';
 import { ApiError, apiRequest } from '../../lib/api-client';
 import { cn } from '../../lib/cn';
 import { useAuthStore } from '../../stores/auth.store';
+import { useToastStore } from '../../stores/toast.store';
 import { useUiStore } from '../../stores/ui.store';
 import type {
+  ChecklistItemResponse,
   CreateTaskRequest,
   CreateTimeBlockRequest,
   DuplicateTimeBlockRequest,
@@ -22,6 +24,7 @@ import type {
   UpdateTimeBlockRequest,
 } from '../../types/generated/api.types';
 import { DayTimelineCanvas } from './day-timeline-canvas';
+import { TaskEditDialog, type TaskEditSavePayload } from './task-edit-dialog';
 import { TimelineSidePanel } from './timeline-side-panel';
 import {
   buildIsoForLocalDateTime,
@@ -42,6 +45,7 @@ export function TimelinePage() {
   const queryClient = useQueryClient();
   const accessToken = useAuthStore((state) => state.accessToken);
   const initialized = useAuthStore((state) => state.initialized);
+  const showToast = useToastStore((state) => state.showToast);
   const language = useUiStore((state) => state.language);
 
   const todayKey = formatLocalDateKey(new Date());
@@ -51,6 +55,7 @@ export function TimelinePage() {
   const [selectedStart, setSelectedStart] = useState<string | null>(null);
   const [conflictMsg, setConflictMsg] = useState<string | null>(null);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [editingBlock, setEditingBlock] = useState<TimeBlockResponse | null>(null);
 
   const prefsQuery = useQuery({
     queryKey: ['preferences'],
@@ -206,8 +211,74 @@ export function TimelinePage() {
   });
 
   const deleteBlockMutation = useMutation({
-    mutationFn: (id: string) =>
-      apiRequest<{ status: string }>(`/time-blocks/${id}`, { method: 'DELETE', accessToken }),
+    mutationFn: (block: TimeBlockResponse) =>
+      apiRequest<{ status: string }>(`/time-blocks/${block.id}`, { method: 'DELETE', accessToken }),
+    onSuccess: (_data, block) => {
+      invalidate();
+      showToast({
+        message: t('timeline.taskUnscheduled'),
+        variant: 'info',
+        actionLabel: t('timeline.undo'),
+        onAction: () => {
+          createBlockMutation.mutate({
+            taskId: block.taskId,
+            kind: block.kind,
+            ...(block.startAt ? { startAt: block.startAt } : {}),
+            ...(block.endAt ? { endAt: block.endAt } : {}),
+            ...(block.localDate ? { localDate: block.localDate } : {}),
+            timezone: block.timezone,
+          });
+        },
+      });
+    },
+  });
+
+  const editBlockMutation = useMutation({
+    mutationFn: async (payload: TaskEditSavePayload) => {
+      await apiRequest<TaskResponse>(`/tasks/${payload.block.taskId}`, {
+        method: 'PATCH',
+        accessToken,
+        body: JSON.stringify({
+          version: payload.block.task.version,
+          title: payload.title,
+          priority: payload.priority,
+          color: payload.color,
+          iconType: payload.iconType,
+          iconValue: payload.iconValue,
+        } satisfies UpdateTaskRequest),
+      });
+      if (payload.block.kind === 'TIMED') {
+        const startIso = buildIsoForLocalDateTime(dateKey, payload.startTime);
+        const endIso = new Date(
+          new Date(startIso).getTime() + payload.durationMinutes * 60_000,
+        ).toISOString();
+        await apiRequest<TimeBlockResponse>(`/time-blocks/${payload.block.id}`, {
+          method: 'PATCH',
+          accessToken,
+          body: JSON.stringify({
+            version: payload.block.version,
+            startAt: startIso,
+            endAt: endIso,
+          } satisfies UpdateTimeBlockRequest),
+        });
+      }
+    },
+    onSuccess: () => {
+      setEditingBlock(null);
+      setConflictMsg(null);
+      invalidate();
+      showToast({ message: t('timeline.taskUpdated'), variant: 'success', durationMs: 2500 });
+    },
+    onError: handleConflict,
+  });
+
+  const toggleChecklistMutation = useMutation({
+    mutationFn: (args: { taskId: string; itemId: string; isCompleted: boolean }) =>
+      apiRequest<ChecklistItemResponse>(`/tasks/${args.taskId}/checklist/${args.itemId}`, {
+        method: 'PATCH',
+        accessToken,
+        body: JSON.stringify({ isCompleted: args.isCompleted }),
+      }),
     onSuccess: invalidate,
   });
 
@@ -291,7 +362,18 @@ export function TimelinePage() {
   const suggestedStart = selectedStart ?? autoNextStart;
 
   const scheduledTaskIds = new Set(allBlocks.map((b) => b.taskId));
-  const unscheduled = (tasksQuery.data ?? []).filter((task) => !scheduledTaskIds.has(task.id));
+  const allTasksList = tasksQuery.data ?? [];
+  const unscheduled = allTasksList.filter((task) => !scheduledTaskIds.has(task.id));
+  const tasksById = new Map(allTasksList.map((task) => [task.id, task]));
+  const checklistCounts: Record<string, { done: number; total: number }> = {};
+  for (const task of allTasksList) {
+    if (task.checklistItems.length > 0) {
+      checklistCounts[task.id] = {
+        done: task.checklistItems.filter((i) => i.isCompleted).length,
+        total: task.checklistItems.length,
+      };
+    }
+  }
   const tomorrowKey = shiftDateKey(dateKey, 1);
 
   const toggleBlockTask = (block: TimeBlockResponse): void => {
@@ -432,7 +514,7 @@ export function TimelinePage() {
                 <button
                   type="button"
                   title={t('timeline.unschedule')}
-                  onClick={() => deleteBlockMutation.mutate(block.id)}
+                  onClick={() => deleteBlockMutation.mutate(block)}
                   className="cursor-pointer text-[var(--muted)] hover:text-[var(--danger)]"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -463,6 +545,7 @@ export function TimelinePage() {
               use24h={use24h}
               locale={locale}
               blocks={timedBlocks}
+              checklistCounts={checklistCounts}
               selectedStart={suggestedStart}
               onSelectSlot={(hhmm) => {
                 setSelectedStart(hhmm);
@@ -474,12 +557,16 @@ export function TimelinePage() {
                 saveSleepMutation.mutate({ wakeUpTime: nextWake, bedtime: nextBed })
               }
               onToggleComplete={toggleBlockTask}
+              onEditBlock={(b) => setEditingBlock(b)}
               onMoveOrResize={handleMoveOrResize}
               onDuplicateToday={(b) =>
                 duplicateMutation.mutate({ id: b.id, payload: { cloneTask: true } })
               }
               onCopyTomorrow={copyToTomorrow}
-              onUnschedule={(id) => deleteBlockMutation.mutate(id)}
+              onUnschedule={(id) => {
+                const target = timedBlocks.find((b) => b.id === id);
+                if (target) deleteBlockMutation.mutate(target);
+              }}
             />
           )}
         </div>
@@ -543,6 +630,17 @@ export function TimelinePage() {
           </div>
         </div>
       )}
+
+      <TaskEditDialog
+        block={editingBlock}
+        checklistItems={editingBlock ? (tasksById.get(editingBlock.taskId)?.checklistItems ?? []) : []}
+        saving={editBlockMutation.isPending}
+        onClose={() => setEditingBlock(null)}
+        onSave={(payload) => editBlockMutation.mutate(payload)}
+        onToggleChecklist={(taskId, itemId, isCompleted) =>
+          toggleChecklistMutation.mutate({ taskId, itemId, isCompleted })
+        }
+      />
     </div>
   );
 }

@@ -10,4 +10,5 @@ export {
   type TaskIconId,
   type TaskIconPickerProps,
 } from './task-icon';
+export { ToastHost } from './toast-host';
 export { ThemeLangControls, type ThemeLangControlsProps } from './theme-lang-controls';
