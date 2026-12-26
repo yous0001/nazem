@@ -28,6 +28,7 @@ import type {
   UpdatePreferencesRequest,
 } from '../../types/generated/api.types';
 import { AccentThemeCard } from './accent-theme-card';
+import { NotificationsCard } from './notifications-card';
 import { WeeklyScheduleCard } from './weekly-schedule-card';
 
 export function SettingsPage() {
@@ -219,6 +220,16 @@ export function SettingsPage() {
             defaultBed={form.bedtime ?? '23:00'}
             schedule={form.dailySchedule ?? null}
             onChange={(dailySchedule) => setForm({ ...form, dailySchedule })}
+          />
+
+          <NotificationsCard
+            accessToken={accessToken}
+            enabled={form.notificationsEnabled ?? true}
+            reminderMinutesBefore={form.reminderMinutesBefore ?? 10}
+            onChangeEnabled={(notificationsEnabled) => setForm({ ...form, notificationsEnabled })}
+            onChangeLeadTime={(reminderMinutesBefore) =>
+              setForm({ ...form, reminderMinutesBefore })
+            }
           />
 
           <Card>

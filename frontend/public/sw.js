@@ -1,5 +1,5 @@
-/* global self, caches, fetch, URL */
-const CACHE_VERSION = 'nazem-v1';
+/* global self, caches, fetch, URL, clients */
+const CACHE_VERSION = 'nazem-v2';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 
@@ -93,4 +93,47 @@ self.addEventListener('fetch', (event) => {
       }),
     );
   }
+});
+
+self.addEventListener('push', (event) => {
+  let payload = { title: 'Nazem — نظم', body: 'You have an upcoming task.', url: '/today' };
+  try {
+    if (event.data) {
+      payload = { ...payload, ...event.data.json() };
+    }
+  } catch {
+    if (event.data) {
+      payload.body = event.data.text();
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag: payload.tag || 'nazem-reminder',
+      data: { url: payload.url || '/today' },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/today';
+
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      for (const client of windowClients) {
+        if ('focus' in client) {
+          void client.focus();
+          if ('navigate' in client) {
+            return client.navigate(targetUrl);
+          }
+          return undefined;
+        }
+      }
+      return clients.openWindow(targetUrl);
+    }),
+  );
 });

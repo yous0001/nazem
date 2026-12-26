@@ -120,10 +120,16 @@ export class UpdatePreferencesDto {
   @Max(90)
   longBreakMinutes?: number;
 
-  @ApiPropertyOptional()
   @IsOptional()
   @IsBoolean()
   notificationsEnabled?: boolean;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: 120 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(120)
+  reminderMinutesBefore?: number;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -192,6 +198,9 @@ export class PreferencesResponseDto {
 
   @ApiProperty()
   notificationsEnabled!: boolean;
+
+  @ApiProperty({ example: 10 })
+  reminderMinutesBefore!: number;
 
   @ApiProperty()
   quietHoursEnabled!: boolean;

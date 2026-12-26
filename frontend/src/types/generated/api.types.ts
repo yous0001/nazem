@@ -77,6 +77,7 @@ export interface PreferencesResponse {
   shortBreakMinutes: number;
   longBreakMinutes: number;
   notificationsEnabled: boolean;
+  reminderMinutesBefore: number;
   quietHoursEnabled: boolean;
   quietHoursStart: string;
   quietHoursEnd: string;

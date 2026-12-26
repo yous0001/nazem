@@ -89,7 +89,20 @@
     "weeklyScheduleTitle": "Per-Day Waking Hours",
     "weeklyScheduleDesc": "Override wake-up and bedtime for specific days of the week (e.g., weekends).",
     "customDay": "Custom",
-    "resetDay": "Reset to default"
+    "resetDay": "Reset to default",
+    "notificationsTitle": "Task Reminders & Push Notifications",
+    "notificationsDesc": "Get notified before your scheduled tasks start, even when the app is closed.",
+    "reminderLeadTime": "Notify me before start",
+    "atStart": "At start time",
+    "enablePush": "Enable push",
+    "sendTestPush": "Send test",
+    "pushEnabled": "Push notifications enabled for this device.",
+    "pushTestSent": "Test notification sent!",
+    "pushNoDevices": "No subscribed devices found. Click Enable push first.",
+    "pushUnconfigured": "Server VAPID keys are not configured yet. Add VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY on Vercel.",
+    "pushDenied": "Browser notification permission was denied.",
+    "pushUnsupported": "Push notifications are not supported in this browser.",
+    "pushFailed": "Could not update push notifications."
   },
   "tasks": {
     "title": "Tasks",

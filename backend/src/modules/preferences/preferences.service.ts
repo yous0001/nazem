@@ -26,6 +26,7 @@ function toPreferencesResponse(pref: UserPreference): PreferencesResponseDto {
     shortBreakMinutes: pref.shortBreakMinutes,
     longBreakMinutes: pref.longBreakMinutes,
     notificationsEnabled: pref.notificationsEnabled,
+    reminderMinutesBefore: pref.reminderMinutesBefore,
     quietHoursEnabled: pref.quietHoursEnabled,
     quietHoursStart: pref.quietHoursStart,
     quietHoursEnd: pref.quietHoursEnd,
