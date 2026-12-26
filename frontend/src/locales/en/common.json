@@ -225,6 +225,11 @@
     "updateReady": "A new version of Nazem is ready.",
     "updateNow": "Update"
   },
+  "notifications": {
+    "promptTitle": "Enable task reminders",
+    "promptDesc": "Get gentle alerts before your scheduled blocks start.",
+    "promptEnable": "Enable"
+  },
   "landing": {
     "navFeatures": "Features",
     "navHow": "How it works",

@@ -225,6 +225,11 @@
     "updateReady": "يتوفر إصدار جديد من نظم.",
     "updateNow": "تحديث"
   },
+  "notifications": {
+    "promptTitle": "تفعيل تنبيهات المهام",
+    "promptDesc": "استقبل تنبيهات لطيفة قبل بدء مهامك المجدولة.",
+    "promptEnable": "تفعيل"
+  },
   "landing": {
     "navFeatures": "المميزات",
     "navHow": "كيف يعمل",
