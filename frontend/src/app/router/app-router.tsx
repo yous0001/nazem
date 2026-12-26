@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AdminPage } from '../../features/admin/admin-page';
 import { AuthPage } from '../../features/auth/auth-page';
+import { FocusPage } from '../../features/focus/focus-page';
 import { ForgotPasswordPage } from '../../features/auth/forgot-password-page';
 import { ResetPasswordPage } from '../../features/auth/reset-password-page';
 import { LandingPage } from '../../features/landing/landing-page';
@@ -27,7 +28,7 @@ export function AppRouter() {
         <Route path="/inbox" element={<TasksPage mode="inbox" />} />
         <Route path="/tasks" element={<TasksPage mode="tasks" />} />
         <Route path="/calendar" element={<PlaceholderPage titleKey="nav.calendar" />} />
-        <Route path="/focus" element={<PlaceholderPage titleKey="nav.focus" />} />
+        <Route path="/focus" element={<FocusPage />} />
         <Route path="/analytics" element={<PlaceholderPage titleKey="nav.analytics" />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/settings" element={<SettingsPage />} />

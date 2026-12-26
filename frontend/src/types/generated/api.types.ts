@@ -211,3 +211,24 @@ export interface UpdateTimeBlockRequest {
   localDate?: string | null;
   timezone?: string;
 }
+
+export type FocusSessionStatus = 'ACTIVE' | 'PAUSED' | 'COMPLETED' | 'CANCELLED';
+
+export interface FocusSessionTask {
+  id: string;
+  title: string;
+  color: string | null;
+  iconValue: string | null;
+}
+
+export interface FocusSessionResponse {
+  id: string;
+  taskId: string | null;
+  durationMinutes: number;
+  elapsedSeconds: number;
+  status: FocusSessionStatus;
+  startedAt: string;
+  pausedAt: string | null;
+  completedAt: string | null;
+  task: FocusSessionTask | null;
+}

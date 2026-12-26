@@ -54,6 +54,13 @@ enum TimeBlockKind {
   ALL_DAY
 }
 
+enum FocusSessionStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
 model User {
   id              String          @id @default(uuid()) @db.Uuid
   email           String          @unique @db.VarChar(320)
@@ -76,6 +83,7 @@ model User {
   timeBlocks      TimeBlock[]
   resetTokens     PasswordResetToken[]
   pushSubscriptions PushSubscription[]
+  focusSessions   FocusSession[]
 
   @@index([role])
   @@map("users")
@@ -252,6 +260,7 @@ model Task {
   taskTags                 TaskTag[]
   checklistItems           TaskChecklistItem[]
   timeBlocks               TimeBlock[]
+  focusSessions            FocusSession[]
 
   @@unique([userId, id])
   @@index([userId, status, createdAt])
@@ -330,4 +339,25 @@ model PushSubscription {
 
   @@index([userId])
   @@map("push_subscriptions")
+}
+
+model FocusSession {
+  id              String             @id @default(uuid()) @db.Uuid
+  userId          String             @map("user_id") @db.Uuid
+  taskId          String?            @map("task_id") @db.Uuid
+  durationMinutes Int                @map("duration_minutes")
+  elapsedSeconds  Int                @default(0) @map("elapsed_seconds")
+  status          FocusSessionStatus @default(ACTIVE)
+  startedAt       DateTime           @default(now()) @map("started_at") @db.Timestamptz(3)
+  pausedAt        DateTime?          @map("paused_at") @db.Timestamptz(3)
+  completedAt     DateTime?          @map("completed_at") @db.Timestamptz(3)
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task            Task?              @relation(fields: [userId, taskId], references: [userId, id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([userId, startedAt])
+  @@map("focus_sessions")
 }

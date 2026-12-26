@@ -230,6 +230,37 @@
     "promptDesc": "Get gentle alerts before your scheduled blocks start.",
     "promptEnable": "Enable"
   },
+  "focus": {
+    "title": "Focus Mode",
+    "description": "Deep work sessions linked to your tasks with calm countdown.",
+    "signInPrompt": "Sign in to start and save focus sessions.",
+    "statusReady": "Ready",
+    "statusActive": "Focusing",
+    "statusPaused": "Paused",
+    "start": "Start focus",
+    "pause": "Pause",
+    "resume": "Resume",
+    "complete": "Complete",
+    "cancel": "Stop",
+    "mute": "Mute chime",
+    "unmute": "Unmute chime",
+    "linkTask": "Link a task",
+    "noTask": "No linked task (free focus)",
+    "historyTitle": "Recent sessions",
+    "historyDesc": "Your latest completed and stopped sessions.",
+    "historyEmpty": "No sessions yet. Start your first focus block!",
+    "unlinkedSession": "Free focus session",
+    "done": "Done",
+    "cancelled": "Stopped",
+    "completedToast": "Focus session complete! Great work."
+  },
+  "palette": {
+    "title": "Command palette",
+    "placeholder": "Jump to a page or type a task to quick-add...",
+    "addTask": "Quick-add task: \"{{title}}\"",
+    "taskCreated": "Task added to Inbox.",
+    "taskCreateFailed": "Could not add task."
+  },
   "landing": {
     "navFeatures": "Features",
     "navHow": "How it works",

@@ -4,6 +4,7 @@ import { validateEnvironment } from './core/config/env.validation';
 import { PrismaModule } from './core/database/prisma.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { FocusModule } from './modules/focus/focus.module';
 import { HealthModule } from './modules/health/health.module';
 import { MailModule } from './modules/mail/mail.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
@@ -28,6 +29,7 @@ import { UsersModule } from './modules/users/users.module';
     OrganizationModule,
     TasksModule,
     SchedulingModule,
+    FocusModule,
     UploadsModule,
     UsersModule,
     NotificationsModule,

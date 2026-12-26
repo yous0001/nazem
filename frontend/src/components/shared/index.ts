@@ -1,4 +1,5 @@
 export { BrandLogo, type BrandLogoProps } from './brand-logo';
+export { CommandPalette } from './command-palette';
 export { EmptyState, type EmptyStateProps } from './empty-state';
 export { FormField, type FormFieldProps } from './form-field';
 export { NotificationPrompt } from './notification-prompt';
