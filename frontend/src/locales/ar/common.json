@@ -261,6 +261,26 @@
     "taskCreated": "تمت إضافة المهمة إلى الوارد.",
     "taskCreateFailed": "تعذر إضافة المهمة."
   },
+  "calendar": {
+    "title": "التقويم",
+    "description": "استعرض شهرك كاملاً واضغط على أي يوم لتخطيطه.",
+    "signInPrompt": "سجل الدخول لعرض جدولك الشهري.",
+    "prevMonth": "الشهر السابق",
+    "nextMonth": "الشهر التالي"
+  },
+  "analytics": {
+    "title": "التحليلات",
+    "description": "تابع إنجاز مهامك وإنتاجية جلسات التركيز.",
+    "signInPrompt": "سجل الدخول لعرض إحصائياتك الشخصية.",
+    "completedTasks": "المهام المكتملة",
+    "completionRate": "نسبة الإنجاز",
+    "focusMinutes": "دقائق التركيز",
+    "focusSessions": "الجلسات المكتملة",
+    "byPriority": "المهام حسب الأولوية",
+    "byPriorityDesc": "توزيع مهامك على مستويات الأولوية.",
+    "byStatus": "المهام حسب الحالة",
+    "byStatusDesc": "تقدم مهامك في الوقت الحالي."
+  },
   "landing": {
     "navFeatures": "المميزات",
     "navHow": "كيف يعمل",

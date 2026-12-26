@@ -261,6 +261,26 @@
     "taskCreated": "Task added to Inbox.",
     "taskCreateFailed": "Could not add task."
   },
+  "calendar": {
+    "title": "Calendar",
+    "description": "See your month at a glance and tap any day to plan it.",
+    "signInPrompt": "Sign in to view your scheduled month.",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month"
+  },
+  "analytics": {
+    "title": "Analytics",
+    "description": "Track your task completion and focus productivity.",
+    "signInPrompt": "Sign in to view your personal analytics.",
+    "completedTasks": "Completed tasks",
+    "completionRate": "Completion rate",
+    "focusMinutes": "Focus minutes",
+    "focusSessions": "Completed sessions",
+    "byPriority": "Tasks by priority",
+    "byPriorityDesc": "Distribution of your tasks across priority levels.",
+    "byStatus": "Tasks by status",
+    "byStatusDesc": "How your tasks are progressing right now."
+  },
   "landing": {
     "navFeatures": "Features",
     "navHow": "How it works",
