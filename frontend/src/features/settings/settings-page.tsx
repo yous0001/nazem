@@ -30,6 +30,7 @@ import type {
 import { AccentThemeCard } from './accent-theme-card';
 import { CategoriesCard } from './categories-card';
 import { ExportDataCard } from './export-data-card';
+import { WidgetsCard } from './widgets-card';
 import { NotificationsCard } from './notifications-card';
 import { WeeklyScheduleCard } from './weekly-schedule-card';
 
@@ -235,6 +236,7 @@ export function SettingsPage() {
           />
 
           <CategoriesCard accessToken={accessToken} />
+          <WidgetsCard accessToken={accessToken} />
           <ExportDataCard accessToken={accessToken} />
 
           <Card>

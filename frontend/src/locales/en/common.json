@@ -339,6 +339,20 @@
     "done": "Export downloaded.",
     "failed": "Could not export data. Please try again."
   },
+  "widgets": {
+    "title": "Widgets & Home Screen Shortcuts",
+    "description": "Preview your live Today widget and follow quick steps to pin Nazem on Windows or mobile.",
+    "liveMeta": "{{done}}/{{total}} done · {{duration}}",
+    "previewLoading": "Loading live preview...",
+    "windowsTitle": "Windows 11 (Edge PWA)",
+    "windowsSteps": "Install Nazem in Edge, press Win + W, click +, and pin Nazem Today. (Requires Developer Mode if not installed via Microsoft Store.)",
+    "mobileTitle": "Android & iOS Shortcuts",
+    "mobileSteps": "Install Nazem to your home screen, then long-press the app icon for Today, Focus, Inbox, and Tasks shortcuts. Native home-screen widgets require a Capacitor wrapper or iOS Scriptable.",
+    "copyBtn": "Copy API URL",
+    "copiedBtn": "Copied",
+    "copied": "Widget endpoint copied.",
+    "copyFailed": "Could not copy URL."
+  },
   "templates": {
     "button": "Templates",
     "title": "Day routine templates",
