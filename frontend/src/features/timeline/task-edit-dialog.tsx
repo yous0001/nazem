@@ -139,7 +139,7 @@ export function TaskEditDialog({
         onClick={onClose}
         className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
       />
-      <div className="surface-glass relative z-10 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-[var(--border-strong)] bg-[var(--bg)] p-5 pb-8 shadow-[var(--shadow-md)] sm:rounded-3xl sm:pb-5">
+      <div className="relative z-10 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-[var(--border-strong)] bg-[var(--surface)] p-5 pb-8 shadow-[0_24px_64px_rgba(0,0,0,0.55)] sm:rounded-3xl sm:pb-5">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <button

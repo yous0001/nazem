@@ -132,9 +132,18 @@ export function DayTimelineCanvas({
     }
   };
 
-  const now = new Date();
+  const [now, setNow] = useState<Date>(() => new Date());
+
+  useEffect(() => {
+    if (!isToday) return;
+    setNow(new Date());
+    const timer = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(timer);
+  }, [isToday]);
+
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const showNowLine = isToday && nowMinutes >= minBound && nowMinutes <= maxBound;
+  const nowLabel = formatTimeLabel(now, use24h, locale);
 
   const totalBlocks = blocks.length;
   const completedBlocks = blocks.filter((b) => b.task.status === 'COMPLETED').length;
@@ -423,10 +432,15 @@ export function DayTimelineCanvas({
           <div
             ref={nowLineRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 z-20 flex items-center"
+            className="pointer-events-none absolute inset-x-0 z-20 flex -translate-y-1/2 items-center"
             style={{ top: ((nowMinutes - minBound) / 60) * HOUR_HEIGHT }}
           >
-            <span className="ms-[71px] h-2.5 w-2.5 rounded-full bg-[var(--danger)] shadow-[0_0_12px_var(--danger)]" />
+            <span className="flex w-[66px] shrink-0 justify-end pe-1.5 sm:pe-2">
+              <span className="rounded-md bg-[var(--danger)] px-1.5 py-0.5 text-[10px] font-bold leading-none text-white shadow-[0_0_10px_var(--danger)] tabular-nums">
+                {nowLabel}
+              </span>
+            </span>
+            <span className="ms-[5px] h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--danger)] shadow-[0_0_12px_var(--danger)]" />
             <span className="h-[2px] flex-1 bg-gradient-to-r from-[var(--danger)] via-[var(--danger)]/55 to-transparent" />
           </div>
         )}

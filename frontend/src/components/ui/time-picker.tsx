@@ -127,7 +127,7 @@ export function TimePicker({
         <div
           role="dialog"
           aria-label={ariaLabel ?? 'Select time'}
-          className="surface-glass absolute start-0 top-full z-50 mt-1.5 w-56 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[var(--border-strong)] p-2.5 shadow-[var(--shadow-md)]"
+          className="absolute start-0 top-full z-50 mt-1.5 w-56 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] p-2.5 shadow-[0_18px_48px_rgba(0,0,0,0.52)] ring-1 ring-white/5"
         >
           {/* AM / PM toggle header for 12h mode */}
           {!use24h && (

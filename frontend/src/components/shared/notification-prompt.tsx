@@ -84,7 +84,7 @@ export function NotificationPrompt() {
     <div
       role="dialog"
       aria-label={t('notifications.promptTitle')}
-      className="surface-glass fixed bottom-24 start-4 end-4 z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/35 px-4 py-3 shadow-[var(--shadow-md)] sm:bottom-4 sm:end-4 sm:start-auto"
+      className="fixed bottom-24 start-4 end-4 z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/35 bg-[var(--surface)] px-4 py-3 shadow-[0_18px_48px_rgba(0,0,0,0.5)] sm:bottom-4 sm:end-4 sm:start-auto"
     >
       <div className="flex min-w-0 items-center gap-3">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">

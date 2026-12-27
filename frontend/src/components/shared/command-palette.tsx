@@ -108,7 +108,7 @@ export function CommandPalette() {
         onClick={close}
         className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
       />
-      <div className="surface-glass relative z-10 w-full max-w-lg overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg)] shadow-[0_24px_64px_rgba(0,0,0,0.5)]">
+      <div className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-[0_24px_64px_rgba(0,0,0,0.55)]">
         <div className="flex items-center gap-2.5 border-b border-[var(--border)] px-4 py-3">
           <Search className="h-4 w-4 shrink-0 text-[var(--muted)]" aria-hidden="true" />
           <input

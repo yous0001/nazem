@@ -70,7 +70,7 @@ export function PwaPrompt() {
     return (
       <div
         role="status"
-        className="surface-glass fixed bottom-4 start-4 end-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/40 px-4 py-3 shadow-[var(--shadow-md)] sm:end-4 sm:start-auto"
+        className="fixed bottom-4 start-4 end-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/40 bg-[var(--surface)] px-4 py-3 shadow-[0_18px_48px_rgba(0,0,0,0.5)] sm:end-4 sm:start-auto"
       >
         <div className="flex min-w-0 items-center gap-2.5">
           <RefreshCw className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
@@ -91,7 +91,7 @@ export function PwaPrompt() {
     <div
       role="dialog"
       aria-label={t('pwa.installTitle')}
-      className="surface-glass fixed bottom-4 start-4 end-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[var(--border-strong)] px-4 py-3 shadow-[var(--shadow-md)] sm:end-4 sm:start-auto"
+      className="fixed bottom-4 start-4 end-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 shadow-[0_18px_48px_rgba(0,0,0,0.5)] sm:end-4 sm:start-auto"
     >
       <div className="flex min-w-0 items-center gap-3">
         <img

@@ -28,7 +28,7 @@ export function ToastHost() {
           key={toast.id}
           role="status"
           className={cn(
-            'surface-glass pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 shadow-[var(--shadow-md)]',
+            'pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border bg-[var(--surface)] px-4 py-3 shadow-[0_18px_48px_rgba(0,0,0,0.5)]',
             VARIANT_STYLES[toast.variant],
           )}
         >
