@@ -244,7 +244,7 @@ export function TasksPage({ mode }: TasksPageProps) {
           </div>
         }
         actions={
-          <>
+          <div className="flex flex-wrap items-center gap-2">
             <div className="w-48">
               <Input
                 type="search"
@@ -269,7 +269,26 @@ export function TasksPage({ mode }: TasksPageProps) {
                 ]}
               />
             </div>
-          </>
+            {categories.length > 0 && (
+              <div className="w-40">
+                <CustomSelect
+                  value={categoryFilter}
+                  ariaLabel={t('categories.all')}
+                  placeholder={t('categories.all')}
+                  onChange={setCategoryFilter}
+                  options={[
+                    { value: '', label: t('categories.all') },
+                    ...categories.map((cat) => ({
+                      value: cat.id,
+                      label: cat.name,
+                      color: cat.color || '#6366f1',
+                      icon: <TaskIcon name={cat.icon} className="h-3.5 w-3.5" />,
+                    })),
+                  ]}
+                />
+              </div>
+            )}
+          </div>
         }
       />
 
@@ -347,51 +366,7 @@ export function TasksPage({ mode }: TasksPageProps) {
         </CardContent>
       </Card>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {categories.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setCategoryFilter('')}
-              className={cn(
-                'cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-all',
-                !categoryFilter
-                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                  : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]',
-              )}
-            >
-              {t('timeline.selectAll')}
-            </button>
-            {categories.map((cat) => {
-              const active = categoryFilter === cat.id;
-              const catColor = cat.color || '#6366f1';
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setCategoryFilter(active ? '' : cat.id)}
-                  style={
-                    active
-                      ? { backgroundColor: `${catColor}26`, borderColor: catColor, color: catColor }
-                      : undefined
-                  }
-                  className={cn(
-                    'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all',
-                    !active &&
-                      'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]',
-                  )}
-                >
-                  <span style={{ color: catColor }}>
-                    <TaskIcon name={cat.icon} className="h-3 w-3" />
-                  </span>
-                  <span>{cat.name}</span>
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <div />
-        )}
+      <div className="flex justify-end">
 
         <button
           type="button"

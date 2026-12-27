@@ -341,6 +341,7 @@
     "title": "Task Categories",
     "description": "Organize tasks into categories for cleaner filtering and analytics.",
     "label": "Category",
+    "all": "All categories",
     "none": "Uncategorized",
     "namePlaceholder": "e.g. Deep Work, Health, Study...",
     "add": "Add",
