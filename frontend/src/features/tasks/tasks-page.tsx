@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, CheckSquare, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { CalendarClock, Check, CheckSquare, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -18,15 +18,18 @@ import {
 import { ApiError, apiRequest } from '../../lib/api-client';
 import { cn } from '../../lib/cn';
 import { useAuthStore } from '../../stores/auth.store';
+import { useUiStore } from '../../stores/ui.store';
 import type {
   CategoryResponse,
   ChecklistItemResponse,
   CreateTaskRequest,
+  PreferencesResponse,
   TaskPriority,
   TaskResponse,
   TaskStatus,
   UpdateTaskRequest,
 } from '../../types/generated/api.types';
+import { formatTimeLabel } from '../timeline/timeline-utils';
 
 import { TaskInlineEditor } from './task-inline-editor';
 
@@ -47,6 +50,8 @@ export function TasksPage({ mode }: TasksPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const accessToken = useAuthStore((state) => state.accessToken);
   const initialized = useAuthStore((state) => state.initialized);
+  const language = useUiStore((state) => state.language);
+  const locale = language === 'ar' ? 'ar-EG' : 'en-US';
 
   const [newTitle, setNewTitle] = useState('');
 
@@ -98,6 +103,47 @@ export function TasksPage({ mode }: TasksPageProps) {
     queryFn: () => apiRequest<CategoryResponse[]>('/categories', { accessToken }),
     enabled: Boolean(accessToken),
   });
+
+  const prefsQuery = useQuery({
+    queryKey: ['preferences'],
+    queryFn: () => apiRequest<PreferencesResponse>('/preferences', { accessToken }),
+    enabled: Boolean(accessToken),
+  });
+
+  const use24h = (prefsQuery.data?.timeFormat ?? 'H24') === 'H24';
+  const formatScheduleBadge = (task: TaskResponse): string | null => {
+    const sb = task.scheduledBlock;
+    if (sb) {
+      if (sb.kind === 'ALL_DAY' && sb.localDate) {
+        const [y, m, d] = sb.localDate.split('-').map(Number);
+        const dateStr = new Intl.DateTimeFormat(locale, {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+        }).format(new Date(y, (m || 1) - 1, d || 1));
+        return `${dateStr} · ${t('timeline.allDay')}`;
+      }
+      if (sb.startAt && sb.endAt) {
+        const s = new Date(sb.startAt);
+        const e = new Date(sb.endAt);
+        const dateStr = new Intl.DateTimeFormat(locale, {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+        }).format(s);
+        return `${dateStr} · ${formatTimeLabel(s, use24h, locale)} – ${formatTimeLabel(e, use24h, locale)}`;
+      }
+    }
+    if (task.deadlineDate) {
+      const [y, m, d] = task.deadlineDate.split('-').map(Number);
+      return new Intl.DateTimeFormat(locale, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+      }).format(new Date(y, (m || 1) - 1, d || 1));
+    }
+    return null;
+  };
 
   const categories = categoriesQuery.data ?? [];
   const categoriesById = new Map(categories.map((c) => [c.id, c]));
@@ -501,6 +547,12 @@ export function TasksPage({ mode }: TasksPageProps) {
                                   className="h-3 w-3"
                                 />
                                 <span>{categoriesById.get(task.categoryId)?.name}</span>
+                              </span>
+                            )}
+                            {formatScheduleBadge(task) && (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted)] tabular-nums">
+                                <CalendarClock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                <span>{formatScheduleBadge(task)}</span>
                               </span>
                             )}
                           </div>

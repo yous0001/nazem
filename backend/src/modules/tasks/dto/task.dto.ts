@@ -306,6 +306,13 @@ export class TaskTagSummaryDto {
   @ApiPropertyOptional({ nullable: true }) color!: string | null;
 }
 
+export class TaskScheduledBlockSummaryDto {
+  @ApiProperty() kind!: 'TIMED' | 'ALL_DAY';
+  @ApiPropertyOptional({ nullable: true }) startAt!: string | null;
+  @ApiPropertyOptional({ nullable: true }) endAt!: string | null;
+  @ApiPropertyOptional({ nullable: true }) localDate!: string | null;
+}
+
 export class TaskResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) spaceId!: string;
@@ -329,6 +336,8 @@ export class TaskResponseDto {
   @ApiProperty() version!: number;
   @ApiProperty({ type: [TaskTagSummaryDto] }) tags!: TaskTagSummaryDto[];
   @ApiProperty({ type: [ChecklistItemResponseDto] }) checklistItems!: ChecklistItemResponseDto[];
+  @ApiPropertyOptional({ type: TaskScheduledBlockSummaryDto, nullable: true })
+  scheduledBlock!: TaskScheduledBlockSummaryDto | null;
   @ApiProperty() createdAt!: string;
   @ApiProperty() updatedAt!: string;
 }

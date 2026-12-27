@@ -12,6 +12,11 @@ export const TASK_INCLUDE = {
   checklistItems: {
     orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
   },
+  timeBlocks: {
+    take: 1,
+    orderBy: [{ startAt: 'asc' }, { localDate: 'asc' }],
+    select: { kind: true, startAt: true, endAt: true, localDate: true },
+  },
 } as const satisfies Prisma.TaskInclude;
 
 export type TaskWithRelations = Prisma.TaskGetPayload<{ include: typeof TASK_INCLUDE }>;
@@ -50,6 +55,16 @@ export function toTaskResponse(task: TaskWithRelations): TaskResponseDto {
       position: item.position,
       completedAt: item.completedAt ? item.completedAt.toISOString() : null,
     })),
+    scheduledBlock: task.timeBlocks[0]
+      ? {
+          kind: task.timeBlocks[0].kind,
+          startAt: task.timeBlocks[0].startAt ? task.timeBlocks[0].startAt.toISOString() : null,
+          endAt: task.timeBlocks[0].endAt ? task.timeBlocks[0].endAt.toISOString() : null,
+          localDate: task.timeBlocks[0].localDate
+            ? task.timeBlocks[0].localDate.toISOString().slice(0, 10)
+            : null,
+        }
+      : null,
     createdAt: task.createdAt.toISOString(),
     updatedAt: task.updatedAt.toISOString(),
   };

@@ -141,6 +141,12 @@ export interface TaskResponse {
   version: number;
   tags: TagResponse[];
   checklistItems: ChecklistItemResponse[];
+  scheduledBlock?: {
+    kind: TimeBlockKind;
+    startAt: string | null;
+    endAt: string | null;
+    localDate: string | null;
+  } | null;
   createdAt: string;
   updatedAt: string;
 }

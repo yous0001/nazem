@@ -79,6 +79,7 @@ describe('TasksService', () => {
       updatedAt: now,
       taskTags: [],
       checklistItems: [],
+      timeBlocks: [],
     });
 
     const result = await service.createTask('user-1', { title: 'Test Task' });
