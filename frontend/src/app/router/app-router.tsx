@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Skeleton } from '../../components/ui';
 import { LandingPage } from '../../features/landing/landing-page';
 import { AppShell } from '../../layouts/app-shell';
@@ -28,6 +28,11 @@ const ForgotPasswordPage = lazy(() =>
     default: m.ForgotPasswordPage,
   })),
 );
+const NotificationsPage = lazy(() =>
+  import('../../features/notifications/notifications-page').then((m) => ({
+    default: m.NotificationsPage,
+  })),
+);
 const ResetPasswordPage = lazy(() =>
   import('../../features/auth/reset-password-page').then((m) => ({ default: m.ResetPasswordPage })),
 );
@@ -54,6 +59,11 @@ function RouteFallback() {
   );
 }
 
+function InboxRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/tasks${search}`} replace />;
+}
+
 export function AppRouter() {
   useRouteSeo();
   return (
@@ -67,7 +77,8 @@ export function AppRouter() {
         <Route element={<AppShell />}>
           <Route path="/today" element={<TimelinePage />} />
           <Route path="/day/:date" element={<TimelinePage />} />
-          <Route path="/inbox" element={<TasksPage mode="inbox" />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/inbox" element={<InboxRedirect />} />
           <Route path="/tasks" element={<TasksPage mode="tasks" />} />
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/calendar" element={<CalendarPage />} />

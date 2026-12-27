@@ -1,10 +1,10 @@
 import {
   BarChart3,
+  Bell,
   Calendar,
   CalendarDays,
   CheckSquare,
   FolderKanban,
-  Inbox,
   LogIn,
   LogOut,
   Menu,
@@ -26,7 +26,7 @@ import { useUiStore } from '../stores/ui.store';
 
 const WORKSPACE_NAV = [
   { to: '/today', key: 'nav.today', Icon: CalendarDays },
-  { to: '/inbox', key: 'nav.inbox', Icon: Inbox },
+  { to: '/notifications', key: 'nav.notifications', Icon: Bell },
   { to: '/tasks', key: 'nav.tasks', Icon: CheckSquare },
   { to: '/categories', key: 'nav.categories', Icon: FolderKanban },
   { to: '/calendar', key: 'nav.calendar', Icon: Calendar },

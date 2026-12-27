@@ -3,6 +3,7 @@
   "tagline": "Plan your day with clarity.",
   "nav": {
     "today": "Today",
+    "notifications": "Notifications",
     "inbox": "Inbox",
     "tasks": "Tasks",
     "categories": "Categories",
@@ -121,6 +122,7 @@
     "checklistPlaceholder": "Add a checklist step and press Enter...",
     "deleteTask": "Delete task",
     "deleteItem": "Delete step",
+    "includeTimelineOnly": "Show timeline tasks",
     "signInPrompt": "Sign in to capture and manage your tasks.",
     "conflictError": "This task was updated elsewhere. Showing the latest version.",
     "status": {
@@ -258,6 +260,21 @@
     "promptTitle": "Enable task reminders",
     "promptDesc": "Get gentle alerts before your scheduled blocks start.",
     "promptEnable": "Enable"
+  },
+  "notificationsPage": {
+    "title": "Notifications",
+    "description": "Upcoming task reminders and missed blocks from today.",
+    "signInPrompt": "Sign in to view your task reminders and schedule alerts.",
+    "overdueTitle": "Missed today",
+    "overdueBadge": "Overdue",
+    "upcomingTitle": "Upcoming today",
+    "noUpcoming": "No more upcoming tasks for today.",
+    "emptyTitle": "All caught up!",
+    "emptyDesc": "No pending or missed reminders for today.",
+    "done": "Done",
+    "tomorrow": "Tomorrow",
+    "markedDone": "Task marked as completed.",
+    "movedTomorrow": "Moved to tomorrow."
   },
   "focus": {
     "title": "Focus Mode",

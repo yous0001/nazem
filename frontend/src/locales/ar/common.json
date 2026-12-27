@@ -3,6 +3,7 @@
   "tagline": "خطط ليومك بوضوح.",
   "nav": {
     "today": "اليوم",
+    "notifications": "الإشعارات",
     "inbox": "الوارد",
     "tasks": "المهام",
     "categories": "التصنيفات",
@@ -121,6 +122,7 @@
     "checklistPlaceholder": "أضف خطوة فرعية واضغط Enter...",
     "deleteTask": "حذف المهمة",
     "deleteItem": "حذف الخطوة",
+    "includeTimelineOnly": "إظهار مهام الجدول",
     "signInPrompt": "سجل الدخول لإدارة مهامك.",
     "conflictError": "تم تحديث هذه المهمة من مكان آخر. جارٍ عرض أحدث نسخة.",
     "status": {
@@ -258,6 +260,21 @@
     "promptTitle": "تفعيل تنبيهات المهام",
     "promptDesc": "استقبل تنبيهات لطيفة قبل بدء مهامك المجدولة.",
     "promptEnable": "تفعيل"
+  },
+  "notificationsPage": {
+    "title": "الإشعارات",
+    "description": "تذكيرات المهام القادمة والمهام الفائتة من اليوم.",
+    "signInPrompt": "سجل الدخول لعرض تذكيرات مهامك وتنبيهات جدولك.",
+    "overdueTitle": "فائتة اليوم",
+    "overdueBadge": "متأخرة",
+    "upcomingTitle": "قادمة اليوم",
+    "noUpcoming": "لا توجد مهام قادمة أخرى اليوم.",
+    "emptyTitle": "كل شيء على ما يرام!",
+    "emptyDesc": "لا توجد تذكيرات معلّقة أو فائتة لهذا اليوم.",
+    "done": "تم",
+    "tomorrow": "للغد",
+    "markedDone": "تم إنهاء المهمة.",
+    "movedTomorrow": "تم النقل إلى الغد."
   },
   "focus": {
     "title": "وضع التركيز",

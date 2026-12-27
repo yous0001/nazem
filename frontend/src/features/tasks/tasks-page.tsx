@@ -70,6 +70,7 @@ export function TasksPage({ mode }: TasksPageProps) {
     mode === 'inbox' ? 'PENDING' : '',
   );
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [includeTimelineOnly, setIncludeTimelineOnly] = useState(false);
   const [conflictMessage, setConflictMessage] = useState<string | null>(null);
   const [checklistDrafts, setChecklistDrafts] = useState<Record<string, string>>({});
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
@@ -78,6 +79,7 @@ export function TasksPage({ mode }: TasksPageProps) {
   if (search.trim()) params.set('search', search.trim());
   if (statusFilter) params.set('status', statusFilter);
   if (categoryFilter) params.set('categoryId', categoryFilter);
+  if (includeTimelineOnly) params.set('includeTimelineOnly', 'true');
   const queryString = params.toString();
 
   const tasksQuery = useQuery({
@@ -345,48 +347,65 @@ export function TasksPage({ mode }: TasksPageProps) {
         </CardContent>
       </Card>
 
-      {categories.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setCategoryFilter('')}
-            className={cn(
-              'cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-all',
-              !categoryFilter
-                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]',
-            )}
-          >
-            {t('timeline.selectAll')}
-          </button>
-          {categories.map((cat) => {
-            const active = categoryFilter === cat.id;
-            const catColor = cat.color || '#6366f1';
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setCategoryFilter(active ? '' : cat.id)}
-                style={
-                  active
-                    ? { backgroundColor: `${catColor}26`, borderColor: catColor, color: catColor }
-                    : undefined
-                }
-                className={cn(
-                  'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all',
-                  !active &&
-                    'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]',
-                )}
-              >
-                <span style={{ color: catColor }}>
-                  <TaskIcon name={cat.icon} className="h-3 w-3" />
-                </span>
-                <span>{cat.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {categories.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setCategoryFilter('')}
+              className={cn(
+                'cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-all',
+                !categoryFilter
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                  : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]',
+              )}
+            >
+              {t('timeline.selectAll')}
+            </button>
+            {categories.map((cat) => {
+              const active = categoryFilter === cat.id;
+              const catColor = cat.color || '#6366f1';
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setCategoryFilter(active ? '' : cat.id)}
+                  style={
+                    active
+                      ? { backgroundColor: `${catColor}26`, borderColor: catColor, color: catColor }
+                      : undefined
+                  }
+                  className={cn(
+                    'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all',
+                    !active &&
+                      'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]',
+                  )}
+                >
+                  <span style={{ color: catColor }}>
+                    <TaskIcon name={cat.icon} className="h-3 w-3" />
+                  </span>
+                  <span>{cat.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div />
+        )}
+
+        <button
+          type="button"
+          onClick={() => setIncludeTimelineOnly((prev) => !prev)}
+          className={cn(
+            'cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-all',
+            includeTimelineOnly
+              ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+              : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]',
+          )}
+        >
+          {t('tasks.includeTimelineOnly')}
+        </button>
+      </div>
 
       {conflictMessage && <Alert variant="warning">{conflictMessage}</Alert>}
 
