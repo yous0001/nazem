@@ -43,6 +43,7 @@ export interface TaskEditSavePayload {
   color: string;
   iconType: string | null;
   iconValue: string | null;
+  progressPercent: number;
   startTime: string;
   durationMinutes: number;
 }
@@ -77,6 +78,7 @@ export function TaskEditDialog({
   const [startTime, setStartTime] = useState('09:00');
   const [durationMinutes, setDurationMinutes] = useState(30);
   const [endTime, setEndTime] = useState('09:30');
+  const [progressPercent, setProgressPercent] = useState(0);
 
   useEffect(() => {
     if (!block) return;
@@ -92,6 +94,9 @@ export function TaskEditDialog({
     setStartTime(start);
     setDurationMinutes(dur);
     setEndTime(minutesToHHMM(toMinutes(start) + dur));
+    setProgressPercent(
+      block.task.progressPercent ?? (block.task.status === 'COMPLETED' ? 100 : 0),
+    );
   }, [block]);
 
   useEffect(() => {
@@ -122,6 +127,7 @@ export function TaskEditDialog({
       color,
       iconType: iconValue ? 'lucide' : null,
       iconValue,
+      progressPercent,
       startTime,
       durationMinutes: effectiveDuration,
     });
@@ -299,6 +305,82 @@ export function TaskEditDialog({
                 {t(`tasks.priority.${p}`)}
               </button>
             ))}
+          </div>
+
+          {/* Synced Progress Control (% <-> Minutes) */}
+          <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-[var(--text)]">
+                {t('timeline.progressLabel')}
+              </span>
+              <span className="font-bold text-[var(--accent)] tabular-nums">
+                {progressPercent}% ·{' '}
+                {formatDurationLabel(Math.round((effectiveDuration * progressPercent) / 100))} /{' '}
+                {formatDurationLabel(effectiveDuration)}
+              </span>
+            </div>
+
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={progressPercent}
+              aria-label={t('timeline.progressLabel')}
+              onChange={(e) => setProgressPercent(Number(e.target.value))}
+              className="h-1.5 w-full cursor-pointer accent-[var(--accent)]"
+            />
+
+            <div className="grid grid-cols-5 gap-1">
+              {[0, 25, 50, 75, 100].map((pct) => (
+                <button
+                  key={pct}
+                  type="button"
+                  onClick={() => setProgressPercent(pct)}
+                  className={cn(
+                    'cursor-pointer rounded-lg border py-1 text-[11px] font-semibold tabular-nums transition-colors',
+                    progressPercent === pct
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                      : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]',
+                  )}
+                >
+                  {pct}%
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-0.5">
+              <label className="space-y-1">
+                <span className="block text-[10px] font-medium text-[var(--muted)]">%</span>
+                <Input
+                  type="number"
+                  min={0}
+                  max={100}
+                  className="h-8 text-xs tabular-nums"
+                  value={progressPercent}
+                  onChange={(e) => {
+                    const next = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+                    setProgressPercent(next);
+                  }}
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="block text-[10px] font-medium text-[var(--muted)]">
+                  {t('timeline.progressMinutes')} ({t('timeline.progressOf', { total: formatDurationLabel(effectiveDuration) })})
+                </span>
+                <Input
+                  type="number"
+                  min={0}
+                  max={effectiveDuration}
+                  className="h-8 text-xs tabular-nums"
+                  value={Math.round((effectiveDuration * progressPercent) / 100)}
+                  onChange={(e) => {
+                    const mins = Math.max(0, Math.min(effectiveDuration, Number(e.target.value) || 0));
+                    setProgressPercent(effectiveDuration > 0 ? Math.round((mins / effectiveDuration) * 100) : 0);
+                  }}
+                />
+              </label>
+            </div>
           </div>
 
           {/* Color swatches */}

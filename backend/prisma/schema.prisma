@@ -248,6 +248,7 @@ model Task {
   iconType                 String?             @map("icon_type") @db.VarChar(32)
   iconValue                String?             @map("icon_value") @db.VarChar(64)
   showInTasks              Boolean             @default(true) @map("show_in_tasks")
+  progressPercent          Int                 @default(0) @map("progress_percent")
   completedAt              DateTime?           @map("completed_at") @db.Timestamptz(3)
   archivedAt               DateTime?           @map("archived_at") @db.Timestamptz(3)
   version                  Int                 @default(1)

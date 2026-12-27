@@ -394,6 +394,7 @@ export function TimelinePage() {
           color: payload.color,
           iconType: payload.iconType,
           iconValue: payload.iconValue,
+          progressPercent: payload.progressPercent,
         } satisfies UpdateTaskRequest),
       });
       if (payload.block.kind === 'TIMED') {

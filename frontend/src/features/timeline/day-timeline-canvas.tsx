@@ -457,6 +457,8 @@ export function DayTimelineCanvas({
             const height = Math.max(40, (liveDuration / 60) * HOUR_HEIGHT - 6);
             const widthPct = 100 / totalColumns;
             const done = block.task.status === 'COMPLETED';
+            const progressPct = done ? 100 : (block.task.progressPercent ?? 0);
+            const showPartialProgress = progressPct > 0 && progressPct < 100;
             const accent = block.task.color || '#6366f1';
             const compact = height < 58;
             const isTall = height >= 100;
@@ -586,6 +588,14 @@ export function DayTimelineCanvas({
                           >
                             {formatDurationLabel(liveDuration)}
                           </span>
+                          {showPartialProgress && (
+                            <span
+                              style={{ backgroundColor: `${accent}1f`, color: accent }}
+                              className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums"
+                            >
+                              {progressPct}%
+                            </span>
+                          )}
                           {block.hasOverlap && !isDragging && (
                             <Badge variant="warning" className="hidden px-1.5 py-0 text-[10px] sm:inline-flex">
                               <AlertTriangle className="h-2.5 w-2.5" />
@@ -661,6 +671,19 @@ export function DayTimelineCanvas({
                       </Button>
                     </div>
                   </div>
+
+                  {/* Partial completion progress bar */}
+                  {showPartialProgress && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-[var(--border)]/40"
+                    >
+                      <div
+                        style={{ width: `${progressPct}%`, backgroundColor: accent }}
+                        className="h-full rounded-e-full transition-all duration-300"
+                      />
+                    </div>
+                  )}
 
                   {/* Drag-to-resize bottom handle */}
                   <div

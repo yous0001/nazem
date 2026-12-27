@@ -71,6 +71,7 @@ describe('TasksService', () => {
       iconType: null,
       iconValue: null,
       showInTasks: true,
+      progressPercent: 0,
       completedAt: null,
       archivedAt: null,
       version: 1,

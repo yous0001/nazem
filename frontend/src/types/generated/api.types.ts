@@ -195,6 +195,7 @@ export interface UpdateTaskRequest {
   iconType?: string | null;
   iconValue?: string | null;
   showInTasks?: boolean;
+  progressPercent?: number;
 }
 
 export type TimeBlockKind = 'TIMED' | 'ALL_DAY';
@@ -208,6 +209,7 @@ export interface TimeBlockTaskSummary {
   color: string | null;
   iconType: string | null;
   iconValue: string | null;
+  progressPercent?: number;
   version: number;
 }
 

@@ -42,6 +42,7 @@ describe('SchedulingService', () => {
         color: null,
         iconType: null,
         iconValue: null,
+        progressPercent: 0,
         version: 1,
       },
     };
@@ -96,6 +97,7 @@ describe('SchedulingService', () => {
         color: null,
         iconType: null,
         iconValue: null,
+        progressPercent: 0,
         version: 1,
       },
     });
@@ -146,6 +148,7 @@ describe('SchedulingService', () => {
         color: '#6366f1',
         iconType: null,
         iconValue: null,
+        progressPercent: 0,
         version: 1,
       },
     });
@@ -171,6 +174,7 @@ describe('SchedulingService', () => {
         color: '#6366f1',
         iconType: null,
         iconValue: null,
+        progressPercent: 0,
         version: 1,
       },
     });
@@ -216,6 +220,7 @@ describe('SchedulingService', () => {
           color: '#10b981',
           iconType: 'lucide',
           iconValue: 'Dumbbell',
+          progressPercent: 0,
           version: 1,
         },
       },
@@ -235,6 +240,7 @@ describe('SchedulingService', () => {
           color: '#6366f1',
           iconType: null,
           iconValue: null,
+          progressPercent: 0,
           version: 1,
         },
       },

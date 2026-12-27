@@ -34,6 +34,7 @@ export function toTaskResponse(task: TaskWithRelations): TaskResponseDto {
     iconType: task.iconType,
     iconValue: task.iconValue,
     showInTasks: task.showInTasks,
+    progressPercent: task.progressPercent,
     completedAt: task.completedAt ? task.completedAt.toISOString() : null,
     archivedAt: task.archivedAt ? task.archivedAt.toISOString() : null,
     version: task.version,

@@ -15,6 +15,7 @@ export const TIME_BLOCK_INCLUDE = {
       color: true,
       iconType: true,
       iconValue: true,
+      progressPercent: true,
       version: true,
     },
   },

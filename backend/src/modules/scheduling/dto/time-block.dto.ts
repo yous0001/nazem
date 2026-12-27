@@ -209,6 +209,7 @@ export class TimeBlockTaskSummaryDto {
   @ApiPropertyOptional({ nullable: true }) color!: string | null;
   @ApiPropertyOptional({ nullable: true }) iconType!: string | null;
   @ApiPropertyOptional({ nullable: true }) iconValue!: string | null;
+  @ApiProperty() progressPercent!: number;
   @ApiProperty() version!: number;
 }
 

@@ -63,7 +63,25 @@ export class TasksService {
     taskId: string,
     dto: UpdateTaskDto,
   ): Promise<TaskResponseDto> {
-    const completedAt = this.repository.resolveCompletedAt(dto.status);
+    const derivedProgress =
+      dto.progressPercent !== undefined
+        ? Math.max(0, Math.min(100, Math.round(dto.progressPercent)))
+        : dto.status === 'COMPLETED'
+          ? 100
+          : dto.status === 'PENDING'
+            ? 0
+            : undefined;
+    const effectiveStatus =
+      dto.status !== undefined
+        ? dto.status
+        : dto.progressPercent !== undefined
+          ? dto.progressPercent >= 100
+            ? 'COMPLETED'
+            : dto.progressPercent > 0
+              ? 'IN_PROGRESS'
+              : 'PENDING'
+          : undefined;
+    const completedAt = this.repository.resolveCompletedAt(effectiveStatus);
     const outcome = await this.repository.updateTaskWithVersion(
       userId,
       taskId,
@@ -71,7 +89,8 @@ export class TasksService {
       {
         ...(dto.title !== undefined ? { title: dto.title } : {}),
         ...(dto.description !== undefined ? { description: dto.description } : {}),
-        ...(dto.status !== undefined ? { status: dto.status } : {}),
+        ...(effectiveStatus !== undefined ? { status: effectiveStatus } : {}),
+        ...(derivedProgress !== undefined ? { progressPercent: derivedProgress } : {}),
         ...(completedAt !== undefined ? { completedAt } : {}),
         ...(dto.priority !== undefined ? { priority: dto.priority } : {}),
         ...(dto.projectId !== undefined ? { projectId: dto.projectId } : {}),

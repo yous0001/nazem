@@ -191,6 +191,13 @@ export class UpdateTaskDto {
   @IsOptional()
   @IsBoolean()
   showInTasks?: boolean;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: 100 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  progressPercent?: number;
 }
 
 export class QueryTasksDto {
@@ -310,6 +317,7 @@ export class TaskResponseDto {
   @ApiPropertyOptional({ nullable: true }) iconType!: string | null;
   @ApiPropertyOptional({ nullable: true }) iconValue!: string | null;
   @ApiProperty() showInTasks!: boolean;
+  @ApiProperty() progressPercent!: number;
   @ApiPropertyOptional({ nullable: true }) completedAt!: string | null;
   @ApiPropertyOptional({ nullable: true }) archivedAt!: string | null;
   @ApiProperty() version!: number;
