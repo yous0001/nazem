@@ -530,7 +530,7 @@ export function TimelinePage() {
   const tomorrowKey = shiftDateKey(dateKey, 1);
 
   const toggleBlockTask = (block: TimeBlockResponse): void => {
-    const done = block.task.status === 'COMPLETED' || (block.task.progressPercent ?? 0) > 0;
+    const done = block.task.status === 'COMPLETED';
     if (!done && getAskProgressEnabled()) {
       setCompletingBlock(block);
       return;
@@ -859,11 +859,22 @@ export function TimelinePage() {
         block={completingBlock}
         saving={toggleTaskMutation.isPending}
         onClose={() => setCompletingBlock(null)}
-        onSaveProgress={(block, percent) => {
+        onSaveProgress={(block, percent, markDone) => {
+          const nextStatus = markDone
+            ? 'COMPLETED'
+            : percent >= 100
+              ? 'COMPLETED'
+              : percent > 0
+                ? 'IN_PROGRESS'
+                : 'PENDING';
           toggleTaskMutation.mutate(
             {
               id: block.taskId,
-              data: { version: block.task.version, progressPercent: percent },
+              data: {
+                version: block.task.version,
+                status: nextStatus,
+                progressPercent: percent,
+              },
             },
             {
               onSuccess: () => setCompletingBlock(null),

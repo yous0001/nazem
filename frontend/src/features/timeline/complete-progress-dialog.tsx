@@ -12,7 +12,7 @@ interface CompleteProgressDialogProps {
   block: TimeBlockResponse | null;
   saving: boolean;
   onClose: () => void;
-  onSaveProgress: (block: TimeBlockResponse, percent: number) => void;
+  onSaveProgress: (block: TimeBlockResponse, percent: number, markDone: boolean) => void;
 }
 
 const PRESETS = [10, 25, 50, 75, 100] as const;
@@ -33,6 +33,7 @@ export function CompleteProgressDialog({
 }: CompleteProgressDialogProps) {
   const { t } = useTranslation();
   const [percent, setPercent] = useState(100);
+  const [markDone, setMarkDone] = useState(true);
 
   useEffect(() => {
     if (!block) return;
@@ -41,6 +42,7 @@ export function CompleteProgressDialog({
         ? block.task.progressPercent
         : 100,
     );
+    setMarkDone(block.task.status !== 'IN_PROGRESS');
   }, [block]);
 
   useEffect(() => {
@@ -59,7 +61,7 @@ export function CompleteProgressDialog({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    onSaveProgress(block, percent);
+    onSaveProgress(block, percent, percent >= 100 ? true : markDone);
   };
 
   return (
@@ -100,7 +102,7 @@ export function CompleteProgressDialog({
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-[var(--muted)]">{t('timeline.partialOptional')}</span>
+              <span className="text-[var(--muted)]">{t('timeline.progressHeading')}</span>
               <span className="font-bold text-[var(--accent)] tabular-nums">
                 {percent}% · {formatDurationLabel(Math.round((duration * percent) / 100))}
               </span>
@@ -168,12 +170,26 @@ export function CompleteProgressDialog({
             </div>
           </div>
 
+          {percent < 100 && (
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs text-[var(--text)] transition-colors hover:border-[var(--border-strong)]">
+              <input
+                type="checkbox"
+                checked={markDone}
+                onChange={(e) => setMarkDone(e.target.checked)}
+                className="h-4 w-4 shrink-0 rounded border-[var(--border-strong)] accent-[var(--accent)]"
+              />
+              <span className="font-medium">{t('timeline.markAsDone')}</span>
+            </label>
+          )}
+
           <Button type="submit" className="w-full" loading={saving}>
             <Check className="h-4 w-4" aria-hidden="true" />
             <span>
               {percent >= 100
                 ? t('timeline.complete100')
-                : `${t('timeline.saveProgress')} (${percent}%)`}
+                : markDone
+                  ? t('timeline.doneWithPercent', { percent })
+                  : `${t('timeline.saveProgress')} (${percent}%)`}
             </span>
           </Button>
 

@@ -138,6 +138,7 @@ export interface TaskResponse {
   iconValue: string | null;
   completedAt: string | null;
   archivedAt: string | null;
+  progressPercent?: number;
   version: number;
   tags: TagResponse[];
   checklistItems: ChecklistItemResponse[];

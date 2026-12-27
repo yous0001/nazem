@@ -32,15 +32,15 @@ import { useUiStore } from '../../stores/ui.store';
 import type {
   CategoryResponse,
   ChecklistItemResponse,
-  CreateTaskRequest,
   PreferencesResponse,
   TaskPriority,
   TaskResponse,
   TaskStatus,
+  TimeBlockResponse,
   UpdateTaskRequest,
 } from '../../types/generated/api.types';
-import { formatTimeLabel } from '../timeline/timeline-utils';
-import { CreateTaskDialog } from './create-task-dialog';
+import { buildIsoForLocalDateTime, formatTimeLabel } from '../timeline/timeline-utils';
+import { CreateTaskDialog, type CreateTaskSubmitPayload } from './create-task-dialog';
 import { TaskInlineEditor } from './task-inline-editor';
 
 const PRIORITY_BADGE: Record<TaskPriority, BadgeVariant> = {
@@ -162,16 +162,41 @@ export function TasksPage({ mode }: TasksPageProps) {
   };
 
   const createMutation = useMutation({
-    mutationFn: (payload: CreateTaskRequest) =>
-      apiRequest<TaskResponse>('/tasks', {
+    mutationFn: async (payload: CreateTaskSubmitPayload) => {
+      const created = await apiRequest<TaskResponse>('/tasks', {
         method: 'POST',
         accessToken,
-        body: JSON.stringify(payload),
-      }),
+        body: JSON.stringify(payload.task),
+      });
+      if (payload.schedule) {
+        const timezone =
+          prefsQuery.data?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+        const startIso = buildIsoForLocalDateTime(
+          payload.schedule.date,
+          payload.schedule.startTime,
+        );
+        const endIso = new Date(
+          new Date(startIso).getTime() + payload.schedule.durationMinutes * 60_000,
+        ).toISOString();
+        await apiRequest<TimeBlockResponse>('/time-blocks', {
+          method: 'POST',
+          accessToken,
+          body: JSON.stringify({
+            taskId: created.id,
+            kind: 'TIMED',
+            startAt: startIso,
+            endAt: endIso,
+            timezone,
+          }),
+        });
+      }
+      return created;
+    },
     onSuccess: () => {
       setCreateOpen(false);
       setSharedDraftTitle('');
       invalidateTasks();
+      void queryClient.invalidateQueries({ queryKey: ['time-blocks'] });
     },
   });
 
@@ -477,6 +502,12 @@ export function TasksPage({ mode }: TasksPageProps) {
                               {t(`tasks.priority.${task.priority}`)}
                             </Badge>
                             <Badge variant="neutral">{t(`tasks.status.${task.status}`)}</Badge>
+                            {(task.progressPercent ?? 0) > 0 &&
+                              (task.progressPercent ?? 0) < 100 && (
+                                <Badge variant="accent" className="tabular-nums">
+                                  {task.progressPercent}%
+                                </Badge>
+                              )}
                             {cat && (
                               <span
                                 style={{
@@ -634,6 +665,8 @@ export function TasksPage({ mode }: TasksPageProps) {
         open={createOpen}
         categories={categories}
         initialTitle={sharedDraftTitle}
+        defaultDuration={prefsQuery.data?.defaultTaskDurationMinutes ?? 30}
+        use24h={use24h}
         submitting={createMutation.isPending}
         onClose={() => setCreateOpen(false)}
         onSubmit={(payload) => createMutation.mutate(payload)}
