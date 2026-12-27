@@ -530,7 +530,7 @@ export function TimelinePage() {
   const tomorrowKey = shiftDateKey(dateKey, 1);
 
   const toggleBlockTask = (block: TimeBlockResponse): void => {
-    const done = block.task.status === 'COMPLETED';
+    const done = block.task.status === 'COMPLETED' || (block.task.progressPercent ?? 0) > 0;
     if (!done && getAskProgressEnabled()) {
       setCompletingBlock(block);
       return;

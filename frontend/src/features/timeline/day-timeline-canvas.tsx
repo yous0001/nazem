@@ -146,7 +146,9 @@ export function DayTimelineCanvas({
   const nowLabel = formatTimeLabel(now, use24h, locale);
 
   const totalBlocks = blocks.length;
-  const completedBlocks = blocks.filter((b) => b.task.status === 'COMPLETED').length;
+  const completedBlocks = blocks.filter(
+    (b) => b.task.status === 'COMPLETED' || (b.task.progressPercent ?? 0) > 0,
+  ).length;
   const progressPct = totalBlocks > 0 ? Math.round((completedBlocks / totalBlocks) * 100) : 0;
 
   const startDrag = (
@@ -456,8 +458,8 @@ export function DayTimelineCanvas({
             const top = ((liveStart - minBound) / 60) * HOUR_HEIGHT + 3;
             const height = Math.max(40, (liveDuration / 60) * HOUR_HEIGHT - 6);
             const widthPct = 100 / totalColumns;
-            const done = block.task.status === 'COMPLETED';
-            const progressPct = done ? 100 : (block.task.progressPercent ?? 0);
+            const done = block.task.status === 'COMPLETED' || (block.task.progressPercent ?? 0) > 0;
+            const progressPct = block.task.progressPercent ?? (done ? 100 : 0);
             const showPartialProgress = progressPct > 0 && progressPct < 100;
             const accent = block.task.color || '#6366f1';
             const compact = height < 58;

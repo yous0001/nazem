@@ -75,11 +75,9 @@ export class TasksService {
       dto.status !== undefined
         ? dto.status
         : dto.progressPercent !== undefined
-          ? dto.progressPercent >= 100
+          ? dto.progressPercent >= 1
             ? 'COMPLETED'
-            : dto.progressPercent > 0
-              ? 'IN_PROGRESS'
-              : 'PENDING'
+            : 'PENDING'
           : undefined;
     const completedAt = this.repository.resolveCompletedAt(effectiveStatus);
     const outcome = await this.repository.updateTaskWithVersion(
