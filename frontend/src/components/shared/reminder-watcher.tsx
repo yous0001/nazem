@@ -36,6 +36,7 @@ export function ReminderWatcher() {
       for (const block of blocks) {
         if (block.kind !== 'TIMED' || !block.startAt) continue;
         if (block.task.status !== 'PENDING' && block.task.status !== 'IN_PROGRESS') continue;
+        if ((block.task.progressPercent ?? 0) > 0) continue;
         if (alertedRef.current.has(block.id)) continue;
 
         const minutesUntil = (new Date(block.startAt).getTime() - nowMs) / 60_000;

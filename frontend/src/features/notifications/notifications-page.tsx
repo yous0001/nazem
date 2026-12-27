@@ -153,7 +153,8 @@ export function NotificationsPage() {
       (b): b is TimeBlockResponse & { startAt: string; endAt: string } =>
         b.kind === 'TIMED' &&
         Boolean(b.startAt && b.endAt) &&
-        (b.task.status === 'PENDING' || b.task.status === 'IN_PROGRESS'),
+        (b.task.status === 'PENDING' || b.task.status === 'IN_PROGRESS') &&
+        (b.task.progressPercent ?? 0) === 0,
     )
     .sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
 
