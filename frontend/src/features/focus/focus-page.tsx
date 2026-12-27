@@ -271,7 +271,15 @@ export function FocusPage() {
                 remainingSeconds={remainingSeconds}
                 statusLabel={statusLabel}
                 active={active?.status === 'ACTIVE'}
+                hasActiveSession={Boolean(active)}
+                taskTitle={active?.task?.title ?? null}
+                taskIcon={active?.task?.iconValue ?? null}
                 syncKey={active ? `${active.id}-${active.status}-${active.elapsedSeconds}` : `idle-${duration}`}
+                onStartOrResume={() =>
+                  active ? resumeMutation.mutate(active.id) : startMutation.mutate()
+                }
+                onPause={() => active && pauseMutation.mutate(active.id)}
+                onComplete={() => active && completeMutation.mutate(active.id)}
               />
             ) : (
               <FocusTimerRing

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { BarChart3, CheckCircle2, Flame, FolderKanban, Lock, Target, Timer } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { EmptyState, PageHeader } from '../../components/shared';
+import { EmptyState, PageHeader, TaskIcon } from '../../components/shared';
 import {
   Button,
   Card,
@@ -120,12 +120,13 @@ export function AnalyticsPage() {
 
   const categoryBuckets = new Map<
     string,
-    { name: string; color: string; total: number; done: number }
+    { name: string; color: string; icon: string | null; total: number; done: number }
   >();
   for (const cat of categoriesQuery.data ?? []) {
     categoryBuckets.set(cat.id, {
       name: cat.name,
       color: cat.color || '#6366f1',
+      icon: cat.icon,
       total: 0,
       done: 0,
     });
@@ -147,6 +148,7 @@ export function AnalyticsPage() {
     categoryStats.push({
       name: t('categories.none'),
       color: '#64748b',
+      icon: null,
       total: uncategorizedTotal,
       done: uncategorizedDone,
     });
@@ -294,7 +296,15 @@ export function AnalyticsPage() {
               return (
                 <div key={cat.name} className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-[var(--text)]">{cat.name}</span>
+                    <span className="flex items-center gap-2 font-medium text-[var(--text)]">
+                      <span
+                        style={{ backgroundColor: `${cat.color}20`, color: cat.color }}
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg"
+                      >
+                        <TaskIcon name={cat.icon} className="h-3.5 w-3.5" fallback={FolderKanban} />
+                      </span>
+                      <span>{cat.name}</span>
+                    </span>
                     <span className="text-[var(--muted)] tabular-nums">
                       {cat.done}/{cat.total} ({pct}%)
                     </span>
