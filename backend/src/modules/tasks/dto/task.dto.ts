@@ -248,6 +248,12 @@ export class QueryTasksDto {
   @Transform(({ value }: { value: unknown }) => value === 'true' || value === true)
   @IsBoolean()
   includeTimelineOnly?: boolean;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => value === 'true' || value === true)
+  @IsBoolean()
+  uncategorized?: boolean;
 }
 
 export class CreateChecklistItemDto {

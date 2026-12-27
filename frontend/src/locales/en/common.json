@@ -115,6 +115,7 @@
     "completedCount": "{{count}} done",
     "newPlaceholder": "Add a task...",
     "add": "Add task",
+    "createCardTitle": "New task",
     "searchPlaceholder": "Search tasks...",
     "allStatuses": "All statuses",
     "emptyTitle": "No tasks found",

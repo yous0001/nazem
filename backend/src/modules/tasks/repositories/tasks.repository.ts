@@ -21,7 +21,11 @@ export class TasksRepository {
       ...(query.priority ? { priority: query.priority } : {}),
       ...(query.spaceId ? { spaceId: query.spaceId } : {}),
       ...(query.projectId ? { projectId: query.projectId } : {}),
-      ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+      ...(query.uncategorized
+        ? { categoryId: null }
+        : query.categoryId
+          ? { categoryId: query.categoryId }
+          : {}),
       ...(query.tagId ? { taskTags: { some: { userId, tagId: query.tagId } } } : {}),
       ...(query.search
         ? {

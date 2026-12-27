@@ -78,7 +78,11 @@ export function TasksPage({ mode }: TasksPageProps) {
   const params = new URLSearchParams();
   if (search.trim()) params.set('search', search.trim());
   if (statusFilter) params.set('status', statusFilter);
-  if (categoryFilter) params.set('categoryId', categoryFilter);
+  if (categoryFilter === '__none__') {
+    params.set('uncategorized', 'true');
+  } else if (categoryFilter) {
+    params.set('categoryId', categoryFilter);
+  }
   if (includeTimelineOnly) params.set('includeTimelineOnly', 'true');
   const queryString = params.toString();
 
@@ -278,6 +282,7 @@ export function TasksPage({ mode }: TasksPageProps) {
                   onChange={setCategoryFilter}
                   options={[
                     { value: '', label: t('categories.all') },
+                    { value: '__none__', label: t('categories.none'), color: '#64748b' },
                     ...categories.map((cat) => ({
                       value: cat.id,
                       label: cat.name,
@@ -292,8 +297,12 @@ export function TasksPage({ mode }: TasksPageProps) {
         }
       />
 
-      <Card>
-        <CardContent className="space-y-3 p-3">
+      <Card className="border-[var(--accent)]/30 border-s-[3px] border-s-[var(--accent)] bg-gradient-to-r from-[var(--accent-soft)]/40 to-[var(--surface)]">
+        <CardContent className="space-y-3 p-4">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)]">
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t('tasks.createCardTitle')}</span>
+          </p>
           <form onSubmit={handleCreate} className="flex flex-wrap items-center gap-2">
             <button
               type="button"

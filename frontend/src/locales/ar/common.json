@@ -115,6 +115,7 @@
     "completedCount": "{{count}} مكتملة",
     "newPlaceholder": "أضف مهمة جديدة...",
     "add": "إضافة",
+    "createCardTitle": "مهمة جديدة",
     "searchPlaceholder": "ابحث في المهام...",
     "allStatuses": "كل الحالات",
     "emptyTitle": "لا توجد مهام",
