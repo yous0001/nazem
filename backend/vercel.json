@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
   "installCommand": "pnpm install --frozen-lockfile && pnpm prisma generate",
-  "buildCommand": "pnpm prisma generate && pnpm build",
+  "buildCommand": "pnpm build",
   "rewrites": [
     {
       "source": "/(.*)",
