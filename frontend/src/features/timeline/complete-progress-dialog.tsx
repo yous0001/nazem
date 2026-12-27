@@ -1,5 +1,5 @@
 import { Check, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { TaskIcon } from '../../components/shared';
@@ -14,6 +14,8 @@ interface CompleteProgressDialogProps {
   onClose: () => void;
   onSaveProgress: (block: TimeBlockResponse, percent: number) => void;
 }
+
+const PRESETS = [10, 25, 50, 75, 100] as const;
 
 function getDurationMinutes(block: TimeBlockResponse): number {
   if (!block.startAt || !block.endAt) return 60;
@@ -34,7 +36,11 @@ export function CompleteProgressDialog({
 
   useEffect(() => {
     if (!block) return;
-    setPercent(block.task.progressPercent && block.task.progressPercent > 0 ? block.task.progressPercent : 100);
+    setPercent(
+      block.task.progressPercent && block.task.progressPercent > 0
+        ? block.task.progressPercent
+        : 100,
+    );
   }, [block]);
 
   useEffect(() => {
@@ -50,6 +56,11 @@ export function CompleteProgressDialog({
 
   const duration = getDurationMinutes(block);
   const accent = block.task.color || '#6366f1';
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    onSaveProgress(block, percent);
+  };
 
   return (
     <div
@@ -73,7 +84,9 @@ export function CompleteProgressDialog({
               <TaskIcon name={block.task.iconValue} className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-[var(--text)]">{block.task.title}</p>
+              <p className="truncate text-sm font-semibold text-[var(--text)]">
+                {block.task.title}
+              </p>
               <p className="text-[11px] text-[var(--muted)] tabular-nums">
                 {t('timeline.progressLabel')} · {formatDurationLabel(duration)}
               </p>
@@ -84,17 +97,8 @@ export function CompleteProgressDialog({
           </Button>
         </div>
 
-        <div className="space-y-3">
-          <Button
-            className="w-full"
-            loading={saving}
-            onClick={() => onSaveProgress(block, 100)}
-          >
-            <Check className="h-4 w-4" aria-hidden="true" />
-            <span>{t('timeline.complete100')}</span>
-          </Button>
-
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3 space-y-2.5">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
+          <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5">
             <div className="flex items-center justify-between text-xs">
               <span className="text-[var(--muted)]">{t('timeline.partialOptional')}</span>
               <span className="font-bold text-[var(--accent)] tabular-nums">
@@ -113,8 +117,8 @@ export function CompleteProgressDialog({
               className="h-1.5 w-full cursor-pointer accent-[var(--accent)]"
             />
 
-            <div className="grid grid-cols-4 gap-1">
-              {[25, 50, 75, 100].map((pct) => (
+            <div className="grid grid-cols-5 gap-1">
+              {PRESETS.map((pct) => (
                 <button
                   key={pct}
                   type="button"
@@ -162,17 +166,16 @@ export function CompleteProgressDialog({
                 />
               </label>
             </div>
-
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full"
-              loading={saving}
-              onClick={() => onSaveProgress(block, percent)}
-            >
-              {t('timeline.saveProgress')} ({percent}%)
-            </Button>
           </div>
+
+          <Button type="submit" className="w-full" loading={saving}>
+            <Check className="h-4 w-4" aria-hidden="true" />
+            <span>
+              {percent >= 100
+                ? t('timeline.complete100')
+                : `${t('timeline.saveProgress')} (${percent}%)`}
+            </span>
+          </Button>
 
           <div className="text-center">
             <Link
@@ -183,7 +186,7 @@ export function CompleteProgressDialog({
               {t('timeline.disableProgressPrompt')}
             </Link>
           </div>
-        </div>
+        </form>
       </div>
     </div>
   );
