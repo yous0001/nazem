@@ -8,6 +8,7 @@ import {
   Pencil,
   Plus,
   Search,
+  StickyNote,
   Trash2,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -42,6 +43,7 @@ import type {
 import { buildIsoForLocalDateTime, formatTimeLabel } from '../timeline/timeline-utils';
 import { CreateTaskDialog, type CreateTaskSubmitPayload } from './create-task-dialog';
 import { TaskInlineEditor } from './task-inline-editor';
+import { TaskNotesPanel } from './task-notes-panel';
 
 const PRIORITY_BADGE: Record<TaskPriority, BadgeVariant> = {
   LOW: 'neutral',
@@ -74,6 +76,7 @@ export function TasksPage({ mode }: TasksPageProps) {
   const [conflictMessage, setConflictMessage] = useState<string | null>(null);
   const [checklistDrafts, setChecklistDrafts] = useState<Record<string, string>>({});
   const [expandedChecklists, setExpandedChecklists] = useState<Record<string, boolean>>({});
+  const [expandedNotes, setExpandedNotes] = useState<Record<string, boolean>>({});
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
 
   // Support PWA Web Share Target (/inbox?title=...&text=...&url=...)
@@ -421,6 +424,9 @@ export function TasksPage({ mode }: TasksPageProps) {
             const totalSteps = task.checklistItems.length;
             const doneSteps = task.checklistItems.filter((i) => i.isCompleted).length;
             const isChecklistOpen = Boolean(expandedChecklists[task.id]);
+            const isNotesOpen = Boolean(expandedNotes[task.id]);
+            const notesCount = task.notesCount ?? 0;
+            const openNotesCount = task.openNotesCount ?? 0;
             const schedLabel = formatScheduleBadge(task);
             const cat = task.categoryId ? categoriesById.get(task.categoryId) : undefined;
 
@@ -544,6 +550,32 @@ export function TasksPage({ mode }: TasksPageProps) {
                               <ListChecks className="h-3 w-3" aria-hidden="true" />
                               <span>{totalSteps > 0 ? `${doneSteps}/${totalSteps}` : '+'}</span>
                             </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedNotes((prev) => ({
+                                  ...prev,
+                                  [task.id]: !prev[task.id],
+                                }))
+                              }
+                              className={cn(
+                                'inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors tabular-nums',
+                                isNotesOpen || notesCount > 0
+                                  ? openNotesCount > 0
+                                    ? 'border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent)]'
+                                    : 'border-[var(--border-strong)] bg-[var(--surface-subtle)] text-[var(--text-secondary)]'
+                                  : 'border-transparent text-[var(--muted)] hover:border-[var(--border)] hover:text-[var(--text)]',
+                              )}
+                            >
+                              <StickyNote className="h-3 w-3" aria-hidden="true" />
+                              <span>
+                                {notesCount > 0
+                                  ? openNotesCount > 0
+                                    ? `${openNotesCount}/${notesCount}`
+                                    : `${notesCount}`
+                                  : t('notes.button')}
+                              </span>
+                            </button>
                           </div>
                         </div>
                       </div>
@@ -639,6 +671,12 @@ export function TasksPage({ mode }: TasksPageProps) {
                           }
                         />
                       </form>
+                    </div>
+                  )}
+
+                  {isNotesOpen && (
+                    <div className="mt-3 border-t border-[var(--border)] pt-3 sm:ps-9">
+                      <TaskNotesPanel taskId={task.id} />
                     </div>
                   )}
                 </CardContent>

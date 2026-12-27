@@ -19,6 +19,11 @@ describe('TasksService', () => {
       updateChecklistItem: jest.fn(),
       deleteChecklistItem: jest.fn(),
       resolveCompletedAt: jest.fn(),
+      listNotes: jest.fn(),
+      addNote: jest.fn(),
+      updateNote: jest.fn(),
+      deleteNote: jest.fn(),
+      cleanupOldTasks: jest.fn(),
     } as unknown as jest.Mocked<TasksRepository>;
 
     const organization = {
@@ -79,6 +84,7 @@ describe('TasksService', () => {
       updatedAt: now,
       taskTags: [],
       checklistItems: [],
+      notes: [],
       timeBlocks: [],
     });
 
@@ -86,5 +92,45 @@ describe('TasksService', () => {
     expect(organization.ensureDefaultSpace).toHaveBeenCalledWith('user-1');
     expect(result.spaceId).toBe('space-default');
     expect(result.version).toBe(1);
+    expect(result.notesCount).toBe(0);
+    expect(result.openNotesCount).toBe(0);
+  });
+
+  it('toggles note resolved state and returns mapped note', async () => {
+    const { service, repository } = createService();
+    const now = new Date('2026-12-27T10:00:00.000Z');
+    repository.updateNote.mockResolvedValue({
+      id: 'note-1',
+      userId: 'user-1',
+      taskId: 'task-1',
+      content: 'Check **PR**',
+      isResolved: true,
+      resolvedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const result = await service.updateNote('user-1', 'task-1', 'note-1', { isResolved: true });
+    expect(result.isResolved).toBe(true);
+    expect(result.resolvedAt).toBe(now.toISOString());
+  });
+
+  it('previews and deletes old tasks scoped to userId', async () => {
+    const { service, repository } = createService();
+    repository.cleanupOldTasks.mockResolvedValue(12);
+
+    const res = await service.cleanupOldTasks('user-1', {
+      olderThanDays: 90,
+      onlyCompleted: true,
+      dryRun: true,
+    });
+    expect(res.deletedCount).toBe(12);
+    expect(res.dryRun).toBe(true);
+    expect(repository.cleanupOldTasks).toHaveBeenCalledWith(
+      'user-1',
+      expect.any(Date),
+      true,
+      true,
+    );
   });
 });

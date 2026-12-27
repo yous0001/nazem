@@ -336,6 +336,8 @@ export class TaskResponseDto {
   @ApiProperty() version!: number;
   @ApiProperty({ type: [TaskTagSummaryDto] }) tags!: TaskTagSummaryDto[];
   @ApiProperty({ type: [ChecklistItemResponseDto] }) checklistItems!: ChecklistItemResponseDto[];
+  @ApiPropertyOptional({ default: 0 }) notesCount?: number;
+  @ApiPropertyOptional({ default: 0 }) openNotesCount?: number;
   @ApiPropertyOptional({ type: TaskScheduledBlockSummaryDto, nullable: true })
   scheduledBlock!: TaskScheduledBlockSummaryDto | null;
   @ApiProperty() createdAt!: string;

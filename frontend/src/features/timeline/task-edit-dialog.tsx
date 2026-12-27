@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { TaskIcon, TaskIconPicker } from '../../components/shared';
 import { Alert, Button, CustomSelect, DurationPicker, Input, TimePicker } from '../../components/ui';
 import { cn } from '../../lib/cn';
+import { TaskNotesPanel } from '../tasks/task-notes-panel';
 import type {
   CategoryResponse,
   ChecklistItemResponse,
@@ -439,6 +440,11 @@ export function TaskEditDialog({
             </Button>
           </div>
         </form>
+
+        {/* Task Markdown Notes (separate from form so Enter/Submit doesn't close dialog) */}
+        <div className="mt-4 border-t border-[var(--border)] pt-4">
+          <TaskNotesPanel taskId={block.taskId} />
+        </div>
       </div>
     </div>
   );

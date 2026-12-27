@@ -9,6 +9,13 @@ import type {
   UpdateChecklistItemDto,
   UpdateTaskDto,
 } from '../dto/task.dto';
+import type {
+  CleanupOldTasksDto,
+  CleanupOldTasksResponseDto,
+  CreateTaskNoteDto,
+  TaskNoteResponseDto,
+  UpdateTaskNoteDto,
+} from '../dto/task-note.dto';
 import { toTaskResponse } from '../mappers/task.mapper';
 import { TasksRepository } from '../repositories/tasks.repository';
 
@@ -184,5 +191,96 @@ export class TasksService {
       });
     }
     return { status: 'ok' };
+  }
+
+  public async listNotes(userId: string, taskId: string): Promise<TaskNoteResponseDto[]> {
+    const task = await this.repository.findOwnedTask(userId, taskId);
+    if (!task) {
+      throw new NotFoundException({ code: 'TASK_NOT_FOUND', message: 'Task not found.' });
+    }
+    const notes = await this.repository.listNotes(userId, taskId);
+    return notes.map((n) => ({
+      id: n.id,
+      taskId: n.taskId,
+      content: n.content,
+      isResolved: n.isResolved,
+      resolvedAt: n.resolvedAt ? n.resolvedAt.toISOString() : null,
+      createdAt: n.createdAt.toISOString(),
+      updatedAt: n.updatedAt.toISOString(),
+    }));
+  }
+
+  public async addNote(
+    userId: string,
+    taskId: string,
+    dto: CreateTaskNoteDto,
+  ): Promise<TaskNoteResponseDto> {
+    const task = await this.repository.findOwnedTask(userId, taskId);
+    if (!task) {
+      throw new NotFoundException({ code: 'TASK_NOT_FOUND', message: 'Task not found.' });
+    }
+    const note = await this.repository.addNote(userId, taskId, dto);
+    return {
+      id: note.id,
+      taskId: note.taskId,
+      content: note.content,
+      isResolved: note.isResolved,
+      resolvedAt: note.resolvedAt ? note.resolvedAt.toISOString() : null,
+      createdAt: note.createdAt.toISOString(),
+      updatedAt: note.updatedAt.toISOString(),
+    };
+  }
+
+  public async updateNote(
+    userId: string,
+    taskId: string,
+    noteId: string,
+    dto: UpdateTaskNoteDto,
+  ): Promise<TaskNoteResponseDto> {
+    const note = await this.repository.updateNote(userId, taskId, noteId, dto);
+    if (!note) {
+      throw new NotFoundException({ code: 'NOTE_NOT_FOUND', message: 'Task note not found.' });
+    }
+    return {
+      id: note.id,
+      taskId: note.taskId,
+      content: note.content,
+      isResolved: note.isResolved,
+      resolvedAt: note.resolvedAt ? note.resolvedAt.toISOString() : null,
+      createdAt: note.createdAt.toISOString(),
+      updatedAt: note.updatedAt.toISOString(),
+    };
+  }
+
+  public async deleteNote(
+    userId: string,
+    taskId: string,
+    noteId: string,
+  ): Promise<{ status: string }> {
+    const deleted = await this.repository.deleteNote(userId, taskId, noteId);
+    if (!deleted) {
+      throw new NotFoundException({ code: 'NOTE_NOT_FOUND', message: 'Task note not found.' });
+    }
+    return { status: 'ok' };
+  }
+
+  public async cleanupOldTasks(
+    userId: string,
+    dto: CleanupOldTasksDto,
+  ): Promise<CleanupOldTasksResponseDto> {
+    const cutoff = new Date(Date.now() - dto.olderThanDays * 86_400_000);
+    const onlyCompleted = dto.onlyCompleted ?? true;
+    const dryRun = dto.dryRun ?? false;
+    const deletedCount = await this.repository.cleanupOldTasks(
+      userId,
+      cutoff,
+      onlyCompleted,
+      dryRun,
+    );
+    return {
+      deletedCount,
+      cutoffDate: cutoff.toISOString(),
+      dryRun,
+    };
   }
 }

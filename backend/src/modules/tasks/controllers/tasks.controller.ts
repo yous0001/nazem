@@ -23,6 +23,13 @@ import {
   UpdateChecklistItemDto,
   UpdateTaskDto,
 } from '../dto/task.dto';
+import {
+  CleanupOldTasksDto,
+  CleanupOldTasksResponseDto,
+  CreateTaskNoteDto,
+  TaskNoteResponseDto,
+  UpdateTaskNoteDto,
+} from '../dto/task-note.dto';
 import { TasksService } from '../services/tasks.service';
 
 @ApiTags('Tasks')
@@ -40,6 +47,16 @@ export class TasksController {
     @Query() query: QueryTasksDto,
   ): Promise<TaskResponseDto[]> {
     return this.service.listTasks(user.id, query);
+  }
+
+  @Post('cleanup')
+  @ApiOperation({ summary: 'Preview or delete old tasks older than N days' })
+  @ApiOkResponse({ type: CleanupOldTasksResponseDto })
+  public cleanupOldTasks(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CleanupOldTasksDto,
+  ): Promise<CleanupOldTasksResponseDto> {
+    return this.service.cleanupOldTasks(user.id, dto);
   }
 
   @Get(':id')
@@ -113,5 +130,48 @@ export class TasksController {
     @Param('itemId', ParseUUIDPipe) itemId: string,
   ): Promise<{ status: string }> {
     return this.service.deleteChecklistItem(user.id, taskId, itemId);
+  }
+
+  @Get(':id/notes')
+  @ApiOperation({ summary: 'List markdown notes for a task' })
+  @ApiOkResponse({ type: [TaskNoteResponseDto] })
+  public listNotes(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) taskId: string,
+  ): Promise<TaskNoteResponseDto[]> {
+    return this.service.listNotes(user.id, taskId);
+  }
+
+  @Post(':id/notes')
+  @ApiOperation({ summary: 'Add a markdown note to a task' })
+  @ApiOkResponse({ type: TaskNoteResponseDto })
+  public addNote(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) taskId: string,
+    @Body() dto: CreateTaskNoteDto,
+  ): Promise<TaskNoteResponseDto> {
+    return this.service.addNote(user.id, taskId, dto);
+  }
+
+  @Patch(':id/notes/:noteId')
+  @ApiOperation({ summary: 'Update a task note or toggle resolved state' })
+  @ApiOkResponse({ type: TaskNoteResponseDto })
+  public updateNote(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) taskId: string,
+    @Param('noteId', ParseUUIDPipe) noteId: string,
+    @Body() dto: UpdateTaskNoteDto,
+  ): Promise<TaskNoteResponseDto> {
+    return this.service.updateNote(user.id, taskId, noteId, dto);
+  }
+
+  @Delete(':id/notes/:noteId')
+  @ApiOperation({ summary: 'Delete a task note' })
+  public deleteNote(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) taskId: string,
+    @Param('noteId', ParseUUIDPipe) noteId: string,
+  ): Promise<{ status: string }> {
+    return this.service.deleteNote(user.id, taskId, noteId);
   }
 }

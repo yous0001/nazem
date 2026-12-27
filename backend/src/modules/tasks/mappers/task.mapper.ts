@@ -12,6 +12,9 @@ export const TASK_INCLUDE = {
   checklistItems: {
     orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
   },
+  notes: {
+    select: { id: true, isResolved: true },
+  },
   timeBlocks: {
     take: 1,
     orderBy: [{ startAt: 'asc' }, { localDate: 'asc' }],
@@ -55,6 +58,8 @@ export function toTaskResponse(task: TaskWithRelations): TaskResponseDto {
       position: item.position,
       completedAt: item.completedAt ? item.completedAt.toISOString() : null,
     })),
+    notesCount: task.notes.length,
+    openNotesCount: task.notes.filter((n) => !n.isResolved).length,
     scheduledBlock: task.timeBlocks[0]
       ? {
           kind: task.timeBlocks[0].kind,

@@ -29,6 +29,7 @@ import type {
   UpdatePreferencesRequest,
 } from '../../types/generated/api.types';
 import { AccentThemeCard } from './accent-theme-card';
+import { ClearOldDataCard } from './clear-old-data-card';
 import { ExportDataCard } from './export-data-card';
 import { NotificationsCard } from './notifications-card';
 import { WeeklyScheduleCard } from './weekly-schedule-card';
@@ -239,6 +240,8 @@ export function SettingsPage() {
           />
 
           <ExportDataCard accessToken={accessToken} />
+
+          <ClearOldDataCard accessToken={accessToken} />
 
           <Card>
             <CardHeader>

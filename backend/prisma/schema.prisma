@@ -261,6 +261,7 @@ model Task {
   category                 Category?           @relation(fields: [userId, categoryId], references: [userId, id], onDelete: SetNull)
   taskTags                 TaskTag[]
   checklistItems           TaskChecklistItem[]
+  notes                    TaskNote[]
   timeBlocks               TimeBlock[]
   focusSessions            FocusSession[]
 
@@ -303,6 +304,23 @@ model TaskChecklistItem {
 
   @@index([userId, taskId, position])
   @@map("task_checklist_items")
+}
+
+model TaskNote {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  taskId     String    @map("task_id") @db.Uuid
+  content    String    @db.Text
+  isResolved Boolean   @default(false) @map("is_resolved")
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  task       Task      @relation(fields: [userId, taskId], references: [userId, id], onDelete: Cascade)
+
+  @@index([userId, taskId, createdAt])
+  @@index([userId, taskId, isResolved])
+  @@map("task_notes")
 }
 
 model TimeBlock {

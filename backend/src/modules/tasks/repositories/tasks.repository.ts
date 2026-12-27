@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma, TaskChecklistItem, TaskStatus } from '@prisma/client';
+import type { Prisma, TaskChecklistItem, TaskNote, TaskStatus } from '@prisma/client';
 import { PrismaService } from '../../../core/database/prisma.service';
 import type {
   CreateChecklistItemDto,
   QueryTasksDto,
   UpdateChecklistItemDto,
 } from '../dto/task.dto';
+import type { CreateTaskNoteDto, UpdateTaskNoteDto } from '../dto/task-note.dto';
 import { TASK_INCLUDE, type TaskWithRelations } from '../mappers/task.mapper';
 
 @Injectable()
@@ -170,5 +171,69 @@ export class TasksRepository {
       return undefined;
     }
     return status === 'COMPLETED' ? new Date() : null;
+  }
+
+  public listNotes(userId: string, taskId: string): Promise<TaskNote[]> {
+    return this.prisma.taskNote.findMany({
+      where: { userId, taskId },
+      orderBy: [{ isResolved: 'asc' }, { createdAt: 'desc' }],
+    });
+  }
+
+  public addNote(userId: string, taskId: string, dto: CreateTaskNoteDto): Promise<TaskNote> {
+    return this.prisma.taskNote.create({
+      data: { userId, taskId, content: dto.content },
+    });
+  }
+
+  public async updateNote(
+    userId: string,
+    taskId: string,
+    noteId: string,
+    dto: UpdateTaskNoteDto,
+  ): Promise<TaskNote | null> {
+    const existing = await this.prisma.taskNote.findFirst({
+      where: { id: noteId, taskId, userId },
+    });
+    if (!existing) {
+      return null;
+    }
+    return this.prisma.taskNote.update({
+      where: { id: noteId },
+      data: {
+        ...(dto.content !== undefined ? { content: dto.content } : {}),
+        ...(dto.isResolved !== undefined
+          ? {
+              isResolved: dto.isResolved,
+              resolvedAt: dto.isResolved ? new Date() : null,
+            }
+          : {}),
+      },
+    });
+  }
+
+  public async deleteNote(userId: string, taskId: string, noteId: string): Promise<boolean> {
+    const res = await this.prisma.taskNote.deleteMany({
+      where: { id: noteId, taskId, userId },
+    });
+    return res.count === 1;
+  }
+
+  public async cleanupOldTasks(
+    userId: string,
+    cutoff: Date,
+    onlyCompleted: boolean,
+    dryRun: boolean,
+  ): Promise<number> {
+    const where: Prisma.TaskWhereInput = {
+      userId,
+      createdAt: { lt: cutoff },
+      ...(onlyCompleted ? { status: 'COMPLETED' } : {}),
+    };
+    if (dryRun) {
+      return this.prisma.task.count({ where });
+    }
+    const res = await this.prisma.task.deleteMany({ where });
+    return res.count;
   }
 }

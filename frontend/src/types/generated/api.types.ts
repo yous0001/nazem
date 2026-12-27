@@ -142,6 +142,8 @@ export interface TaskResponse {
   version: number;
   tags: TagResponse[];
   checklistItems: ChecklistItemResponse[];
+  notesCount?: number;
+  openNotesCount?: number;
   scheduledBlock?: {
     kind: TimeBlockKind;
     startAt: string | null;
@@ -190,6 +192,37 @@ export interface DuplicateDayResponse {
   skippedCount: number;
   replacedCount?: number;
   targetDatesCount: number;
+}
+
+export interface TaskNoteResponse {
+  id: string;
+  taskId: string;
+  content: string;
+  isResolved: boolean;
+  resolvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateTaskNoteRequest {
+  content: string;
+}
+
+export interface UpdateTaskNoteRequest {
+  content?: string;
+  isResolved?: boolean;
+}
+
+export interface CleanupOldTasksRequest {
+  olderThanDays: number;
+  onlyCompleted?: boolean;
+  dryRun?: boolean;
+}
+
+export interface CleanupOldTasksResponse {
+  deletedCount: number;
+  cutoffDate: string;
+  dryRun: boolean;
 }
 
 export interface UpdateTaskRequest {
