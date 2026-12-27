@@ -19,6 +19,7 @@ import { Alert, Badge, Button, Skeleton } from '../../components/ui';
 import { getAccentThemeOption } from '../../lib/accent-themes';
 import { ApiError, apiRequest } from '../../lib/api-client';
 import { cn } from '../../lib/cn';
+import { getAskProgressEnabled } from '../../lib/progress-pref';
 import { useAuthStore } from '../../stores/auth.store';
 import { useToastStore } from '../../stores/toast.store';
 import { useUiStore } from '../../stores/ui.store';
@@ -38,6 +39,7 @@ import type {
   UpdateTaskRequest,
   UpdateTimeBlockRequest,
 } from '../../types/generated/api.types';
+import { CompleteProgressDialog } from './complete-progress-dialog';
 import { DayTimelineCanvas } from './day-timeline-canvas';
 import { DuplicateDayDialog } from './duplicate-day-dialog';
 import { type RoutineTemplate, RoutineTemplatesDialog } from './routine-templates-dialog';
@@ -75,6 +77,7 @@ export function TimelinePage() {
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [duplicateDayOpen, setDuplicateDayOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [completingBlock, setCompletingBlock] = useState<TimeBlockResponse | null>(null);
   const [editingBlock, setEditingBlock] = useState<TimeBlockResponse | null>(null);
 
   const prefsQuery = useQuery({
@@ -528,9 +531,17 @@ export function TimelinePage() {
 
   const toggleBlockTask = (block: TimeBlockResponse): void => {
     const done = block.task.status === 'COMPLETED';
+    if (!done && getAskProgressEnabled()) {
+      setCompletingBlock(block);
+      return;
+    }
     toggleTaskMutation.mutate({
       id: block.taskId,
-      data: { version: block.task.version, status: done ? 'PENDING' : 'COMPLETED' },
+      data: {
+        version: block.task.version,
+        status: done ? 'PENDING' : 'COMPLETED',
+        progressPercent: done ? 0 : 100,
+      },
     });
   };
 
@@ -842,6 +853,23 @@ export function TimelinePage() {
         onClose={() => setTemplatesOpen(false)}
         onApply={(tpl) => applyTemplateMutation.mutate(tpl)}
         onNotify={(msg) => showToast({ message: msg, variant: 'success', durationMs: 2500 })}
+      />
+
+      <CompleteProgressDialog
+        block={completingBlock}
+        saving={toggleTaskMutation.isPending}
+        onClose={() => setCompletingBlock(null)}
+        onSaveProgress={(block, percent) => {
+          toggleTaskMutation.mutate(
+            {
+              id: block.taskId,
+              data: { version: block.task.version, progressPercent: percent },
+            },
+            {
+              onSuccess: () => setCompletingBlock(null),
+            },
+          );
+        }}
       />
     </div>
   );

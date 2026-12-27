@@ -19,6 +19,7 @@ import {
 } from '../../components/ui';
 import { apiRequest } from '../../lib/api-client';
 import { getAccentThemeOption } from '../../lib/accent-themes';
+import { getAskProgressEnabled, setAskProgressEnabled } from '../../lib/progress-pref';
 import { useAuthStore } from '../../stores/auth.store';
 import { useUiStore } from '../../stores/ui.store';
 import type {
@@ -42,6 +43,7 @@ export function SettingsPage() {
 
   const [form, setForm] = useState<UpdatePreferencesRequest>({});
   const [savedNotice, setSavedNotice] = useState(false);
+  const [askProgress, setAskProgress] = useState<boolean>(() => getAskProgressEnabled());
 
   const preferencesQuery = useQuery({
     queryKey: ['preferences'],
@@ -243,20 +245,43 @@ export function SettingsPage() {
               <CardTitle>{t('settings.focusTitle')}</CardTitle>
               <CardDescription>{t('settings.focusDesc')}</CardDescription>
             </CardHeader>
-            <CardContent className="max-w-xs">
-              <FormField id="pref-focus" label={t('settings.focusDuration')}>
-                <Input
-                  id="pref-focus"
-                  type="number"
-                  min={5}
-                  max={180}
-                  className="tabular-nums"
-                  value={form.focusDurationMinutes ?? 25}
-                  onChange={(e) =>
-                    setForm({ ...form, focusDurationMinutes: Number(e.target.value) })
-                  }
+            <CardContent className="space-y-4">
+              <div className="max-w-xs">
+                <FormField id="pref-focus" label={t('settings.focusDuration')}>
+                  <Input
+                    id="pref-focus"
+                    type="number"
+                    min={5}
+                    max={180}
+                    className="tabular-nums"
+                    value={form.focusDurationMinutes ?? 25}
+                    onChange={(e) =>
+                      setForm({ ...form, focusDurationMinutes: Number(e.target.value) })
+                    }
+                  />
+                </FormField>
+              </div>
+
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
+                <input
+                  type="checkbox"
+                  checked={askProgress}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    setAskProgress(next);
+                    setAskProgressEnabled(next);
+                  }}
+                  className="mt-0.5 h-4 w-4 cursor-pointer rounded accent-[var(--accent)]"
                 />
-              </FormField>
+                <span className="min-w-0">
+                  <span className="block text-xs font-semibold text-[var(--text)]">
+                    {t('settings.askProgressTitle')}
+                  </span>
+                  <span className="block text-[11px] text-[var(--muted)]">
+                    {t('settings.askProgressDesc')}
+                  </span>
+                </span>
+              </label>
             </CardContent>
           </Card>
         </div>
