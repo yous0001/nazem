@@ -16,7 +16,7 @@ export const ACCENT_THEME_OPTIONS: readonly AccentThemeOption[] = [
     labelAr: 'محيطي',
     swatch: '#0284c7',
     swatch2: '#06b6d4',
-    logoFilter: 'hue-rotate(-55deg) saturate(1.1)',
+    logoFilter: 'none',
   },
   {
     id: 'violet',
@@ -24,7 +24,7 @@ export const ACCENT_THEME_OPTIONS: readonly AccentThemeOption[] = [
     labelAr: 'بنفسجي',
     swatch: '#6366f1',
     swatch2: '#a855f7',
-    logoFilter: 'none',
+    logoFilter: 'hue-rotate(49deg) saturate(1.1)',
   },
   {
     id: 'emerald',
@@ -32,7 +32,7 @@ export const ACCENT_THEME_OPTIONS: readonly AccentThemeOption[] = [
     labelAr: 'زمردي',
     swatch: '#10b981',
     swatch2: '#14b8a6',
-    logoFilter: 'hue-rotate(-105deg) saturate(1.05)',
+    logoFilter: 'hue-rotate(-38deg) saturate(1.05)',
   },
   {
     id: 'sunset',
@@ -40,7 +40,7 @@ export const ACCENT_THEME_OPTIONS: readonly AccentThemeOption[] = [
     labelAr: 'غروب',
     swatch: '#f97316',
     swatch2: '#ef4444',
-    logoFilter: 'hue-rotate(115deg) saturate(1.2)',
+    logoFilter: 'hue-rotate(-174deg) saturate(1.2)',
   },
   {
     id: 'rose',
@@ -48,7 +48,7 @@ export const ACCENT_THEME_OPTIONS: readonly AccentThemeOption[] = [
     labelAr: 'وردي',
     swatch: '#ec4899',
     swatch2: '#f43f5e',
-    logoFilter: 'hue-rotate(65deg) saturate(1.15)',
+    logoFilter: 'hue-rotate(136deg) saturate(1.15)',
   },
   {
     id: 'amber',
@@ -56,7 +56,7 @@ export const ACCENT_THEME_OPTIONS: readonly AccentThemeOption[] = [
     labelAr: 'ذهبي',
     swatch: '#f59e0b',
     swatch2: '#eab308',
-    logoFilter: 'hue-rotate(140deg) saturate(1.15)',
+    logoFilter: 'hue-rotate(-158deg) saturate(1.2)',
   },
   {
     id: 'mono',

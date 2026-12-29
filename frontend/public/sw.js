@@ -1,5 +1,5 @@
 /* global self, caches, fetch, URL, clients */
-const CACHE_VERSION = 'nazem-v6';
+const CACHE_VERSION = 'nazem-v7';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 
