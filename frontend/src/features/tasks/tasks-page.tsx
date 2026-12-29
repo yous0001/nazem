@@ -353,7 +353,7 @@ export function TasksPage({ mode }: TasksPageProps) {
               options={[
                 { value: '', label: t('tasks.allStatuses') },
                 { value: 'PENDING', label: t('tasks.status.PENDING'), color: '#64748b' },
-                { value: 'IN_PROGRESS', label: t('tasks.status.IN_PROGRESS'), color: '#6366f1' },
+                { value: 'IN_PROGRESS', label: t('tasks.status.IN_PROGRESS'), color: '#0284c7' },
                 { value: 'COMPLETED', label: t('tasks.status.COMPLETED'), color: '#22c55e' },
                 { value: 'SKIPPED', label: t('tasks.status.SKIPPED'), color: '#f97316' },
               ]}
@@ -373,7 +373,7 @@ export function TasksPage({ mode }: TasksPageProps) {
                   ...categories.map((cat) => ({
                     value: cat.id,
                     label: cat.name,
-                    color: cat.color || '#6366f1',
+                    color: cat.color || '#0284c7',
                     icon: <TaskIcon name={cat.icon} className="h-3.5 w-3.5" />,
                   })),
                 ]}
@@ -517,8 +517,8 @@ export function TasksPage({ mode }: TasksPageProps) {
                             {cat && (
                               <span
                                 style={{
-                                  backgroundColor: `${cat.color || '#6366f1'}20`,
-                                  color: cat.color || '#6366f1',
+                                  backgroundColor: `${cat.color || '#0284c7'}20`,
+                                  color: cat.color || '#0284c7',
                                 }}
                                 className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
                               >
@@ -694,7 +694,7 @@ export function TasksPage({ mode }: TasksPageProps) {
           setSharedDraftTitle('');
           setCreateOpen(true);
         }}
-        className="btn-accent-gradient fixed bottom-5 end-5 z-30 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full text-white shadow-[0_12px_32px_rgba(124,58,237,0.5)] transition-transform active:scale-95 sm:hidden"
+        className="btn-accent-gradient fixed bottom-5 end-5 z-30 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full text-white shadow-[var(--shadow-glow)] transition-transform active:scale-95 sm:hidden"
       >
         <Plus className="h-6 w-6" aria-hidden="true" />
       </button>

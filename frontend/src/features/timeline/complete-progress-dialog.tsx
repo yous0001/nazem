@@ -57,7 +57,7 @@ export function CompleteProgressDialog({
   if (!block) return null;
 
   const duration = getDurationMinutes(block);
-  const accent = block.task.color || '#6366f1';
+  const accent = block.task.color || '#0284c7';
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();

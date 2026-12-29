@@ -659,7 +659,7 @@ export function TimelinePage() {
           <span className="text-xs font-semibold text-[var(--muted)]">{t('timeline.allDay')}</span>
           {allDayBlocks.map((block) => {
             const done = block.task.status === 'COMPLETED';
-            const dotColor = block.task.color || '#6366f1';
+            const dotColor = block.task.color || '#0284c7';
             return (
               <div
                 key={block.id}
@@ -764,7 +764,7 @@ export function TimelinePage() {
         type="button"
         aria-label={t('timeline.scheduleTask')}
         onClick={() => setMobileSheetOpen(true)}
-        className="btn-accent-gradient fixed bottom-5 end-5 z-30 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full text-white shadow-[0_12px_32px_rgba(124,58,237,0.5)] transition-transform active:scale-95 lg:hidden"
+        className="btn-accent-gradient fixed bottom-5 end-5 z-30 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full text-white shadow-[var(--shadow-glow)] transition-transform active:scale-95 lg:hidden"
       >
         <Plus className="h-6 w-6" aria-hidden="true" />
       </button>

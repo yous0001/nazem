@@ -17,8 +17,8 @@ import { LandingTimelinePreview } from './landing-preview';
 import { LandingPricing } from './landing-pricing';
 
 const FEATURES = [
-  { key: 'timeline', Icon: CalendarClock, color: '#7c3aed' },
-  { key: 'drag', Icon: GripVertical, color: '#6366f1' },
+  { key: 'timeline', Icon: CalendarClock, color: '#0284c7' },
+  { key: 'drag', Icon: GripVertical, color: '#06b6d4' },
   { key: 'icons', Icon: Palette, color: '#ec4899' },
   { key: 'pwa', Icon: Smartphone, color: '#06b6d4' },
   { key: 'bilingual', Icon: Globe, color: '#22c55e' },

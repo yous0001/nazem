@@ -166,7 +166,7 @@ export function NotificationsPage() {
     const end = new Date(block.endAt);
     const durMin = Math.max(15, Math.round((end.getTime() - start.getTime()) / 60_000));
     const minsUntil = Math.ceil((start.getTime() - nowMs) / 60_000);
-    const accent = block.task.color || '#6366f1';
+    const accent = block.task.color || '#0284c7';
 
     return (
       <div

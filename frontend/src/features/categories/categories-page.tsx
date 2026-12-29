@@ -257,7 +257,7 @@ export function CategoriesPage() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((cat) => {
-            const catColor = cat.color || '#6366f1';
+            const catColor = cat.color || '#0284c7';
             const stat = counts.get(cat.id) ?? { total: 0, done: 0 };
             const isEditing = editingId === cat.id;
 

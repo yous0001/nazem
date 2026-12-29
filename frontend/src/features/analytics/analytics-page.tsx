@@ -31,7 +31,7 @@ const PRIORITY_COLORS: Record<TaskPriority, string> = {
 
 const STATUS_COLORS: Record<TaskStatus, string> = {
   PENDING: '#64748b',
-  IN_PROGRESS: '#6366f1',
+  IN_PROGRESS: '#0284c7',
   COMPLETED: '#22c55e',
   SKIPPED: '#f97316',
 };
@@ -125,7 +125,7 @@ export function AnalyticsPage() {
   for (const cat of categoriesQuery.data ?? []) {
     categoryBuckets.set(cat.id, {
       name: cat.name,
-      color: cat.color || '#6366f1',
+      color: cat.color || '#0284c7',
       icon: cat.icon,
       total: 0,
       done: 0,

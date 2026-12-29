@@ -327,7 +327,7 @@ export function FocusPage() {
                     ...(tasksQuery.data ?? []).map((task) => ({
                       value: task.id,
                       label: task.title,
-                      color: task.color || '#6366f1',
+                      color: task.color || '#0284c7',
                       icon: <TaskIcon name={task.iconValue} className="h-3.5 w-3.5" />,
                     })),
                   ]}

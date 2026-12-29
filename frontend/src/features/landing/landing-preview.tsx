@@ -30,7 +30,7 @@ const PREVIEW_BLOCKS: PreviewBlock[] = [
     time: '09:00',
     duration: '1h 30m',
     titleKey: 'landing.previewTask2',
-    color: '#7c3aed',
+    color: '#0284c7',
     icon: 'code',
   },
   {

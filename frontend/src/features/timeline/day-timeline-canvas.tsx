@@ -459,7 +459,7 @@ export function DayTimelineCanvas({
             const done = block.task.status === 'COMPLETED';
             const progressPct = block.task.progressPercent ?? (done ? 100 : 0);
             const showPartialProgress = progressPct > 0 && progressPct < 100;
-            const accent = block.task.color || '#6366f1';
+            const accent = block.task.color || '#0284c7';
             const compact = height < 58;
             const isTall = height >= 100;
 

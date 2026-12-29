@@ -33,7 +33,7 @@ export class CreateProjectDto {
   @MaxLength(120)
   name!: string;
 
-  @ApiPropertyOptional({ example: '#7c3aed' })
+  @ApiPropertyOptional({ example: '#0284c7' })
   @IsOptional()
   @Matches(HEX_COLOR)
   color?: string;

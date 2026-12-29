@@ -437,7 +437,7 @@
     "heroSubtitle": "Nazem brings your daily timeline, tasks, and focus together in one sleek workspace. Drag to schedule, color-code with icons, and stay organized offline on any device.",
     "startFree": "Start free",
     "seeHow": "See how it works",
-    "trustLine": "100% free forever · No fees or paywalls · Installable PWA",
+    "trustLine": "100% free · No fees or paywalls · Installable PWA",
     "previewHeader": "Saturday, December 26",
     "previewTask1": "Morning workout",
     "previewTask2": "Deep work sprint",
@@ -489,10 +489,10 @@
         "desc": "Check off tasks straight from the timeline spine and keep your day flowing without overwhelm."
       }
     },
-    "freeBadge": "100% Free Forever",
+    "freeBadge": "100% Free",
     "freeTitle": "Completely free. Every feature included.",
     "freeSubtitle": "No subscriptions, no paywalls, no hidden fees. Nazem is free to use on every device.",
-    "freeCardTagline": "All features unlocked for everyone, forever.",
+    "freeCardTagline": "All features unlocked for everyone.",
     "freeLabel": "Free",
     "freeFeatures": {
       "f1": "Unlimited daily timeline & time blocks",

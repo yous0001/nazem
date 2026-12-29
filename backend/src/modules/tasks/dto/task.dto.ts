@@ -80,7 +80,7 @@ export class CreateTaskDto {
   @IsUUID('4', { each: true })
   tagIds?: string[];
 
-  @ApiPropertyOptional({ example: '#6366f1' })
+  @ApiPropertyOptional({ example: '#0284c7' })
   @IsOptional()
   @Matches(/^#[0-9a-fA-F]{6}$/)
   color?: string;
@@ -170,7 +170,7 @@ export class UpdateTaskDto {
   @IsUUID('4', { each: true })
   tagIds?: string[];
 
-  @ApiPropertyOptional({ example: '#6366f1' })
+  @ApiPropertyOptional({ example: '#0284c7' })
   @IsOptional()
   @Matches(/^#[0-9a-fA-F]{6}$/)
   color?: string;

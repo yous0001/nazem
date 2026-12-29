@@ -262,7 +262,7 @@ export function CreateTaskDialog({
                     ...categories.map((cat) => ({
                       value: cat.id,
                       label: cat.name,
-                      color: cat.color || '#6366f1',
+                      color: cat.color || '#0284c7',
                       icon: <TaskIcon name={cat.icon} className="h-3.5 w-3.5" />,
                     })),
                   ]}

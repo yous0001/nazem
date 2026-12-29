@@ -1,14 +1,14 @@
 import type { TimeBlockResponse } from '../../types/generated/api.types';
 
 export const STRUCTURED_COLORS = [
+  '#0284c7', // Ocean
+  '#06b6d4', // Cyan
   '#6366f1', // Indigo
   '#8b5cf6', // Violet
   '#ec4899', // Rose
   '#f97316', // Tangerine
   '#f59e0b', // Amber
   '#10b981', // Emerald
-  '#06b6d4', // Cyan
-  '#3b82f6', // Sky
 ] as const;
 
 export interface WeekDayItem {

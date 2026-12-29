@@ -356,7 +356,7 @@ export function DuplicateDayDialog({
                 <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/40 p-2">
                   {blocks.map((block) => {
                     const checked = selectedBlockIds.includes(block.id);
-                    const dotColor = block.task.color || '#6366f1';
+                    const dotColor = block.task.color || '#0284c7';
                     const timeLabel =
                       block.kind === 'ALL_DAY'
                         ? t('timeline.allDay')
