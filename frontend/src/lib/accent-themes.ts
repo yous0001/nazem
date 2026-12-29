@@ -11,20 +11,20 @@ export interface AccentThemeOption {
 
 export const ACCENT_THEME_OPTIONS: readonly AccentThemeOption[] = [
   {
-    id: 'violet',
-    labelEn: 'Violet',
-    labelAr: 'بنفسجي',
-    swatch: '#6366f1',
-    swatch2: '#a855f7',
-    logoFilter: 'none',
-  },
-  {
     id: 'ocean',
     labelEn: 'Ocean',
     labelAr: 'محيطي',
     swatch: '#0284c7',
     swatch2: '#06b6d4',
     logoFilter: 'hue-rotate(-55deg) saturate(1.1)',
+  },
+  {
+    id: 'violet',
+    labelEn: 'Violet',
+    labelAr: 'بنفسجي',
+    swatch: '#6366f1',
+    swatch2: '#a855f7',
+    logoFilter: 'none',
   },
   {
     id: 'emerald',

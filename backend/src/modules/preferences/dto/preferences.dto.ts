@@ -47,7 +47,7 @@ export class UpdatePreferencesDto {
   @Matches(/^#[0-9a-fA-F]{6}$/)
   accentColor?: string;
 
-  @ApiPropertyOptional({ enum: ACCENT_THEMES, example: 'violet' })
+  @ApiPropertyOptional({ enum: ACCENT_THEMES, example: 'ocean' })
   @IsOptional()
   @IsIn(ACCENT_THEMES)
   accentTheme?: AccentThemeId;
@@ -160,7 +160,7 @@ export class PreferencesResponseDto {
   @ApiProperty({ example: '#2563eb' })
   accentColor!: string;
 
-  @ApiProperty({ enum: ACCENT_THEMES, example: 'violet' })
+  @ApiProperty({ enum: ACCENT_THEMES, example: 'ocean' })
   accentTheme!: string;
 
   @ApiPropertyOptional({ nullable: true })

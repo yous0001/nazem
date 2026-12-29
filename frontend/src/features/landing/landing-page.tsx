@@ -50,8 +50,8 @@ export function LandingPage() {
             <a href="#how-it-works" className="transition-colors hover:text-[var(--text)]">
               {t('landing.navHow')}
             </a>
-            <a href="#pricing" className="transition-colors hover:text-[var(--text)]">
-              {t('landing.navPricing')}
+            <a href="#free" className="transition-colors hover:text-[var(--text)]">
+              {t('landing.navFree')}
             </a>
           </nav>
 
@@ -201,7 +201,7 @@ export function LandingPage() {
         {/* Final CTA */}
         <section className="py-16 sm:py-24">
           <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-            <Card className="surface-glass border-[var(--accent)]/40 text-center shadow-[0_24px_60px_-24px_rgba(124,58,237,0.5)]">
+            <Card className="surface-glass border-[var(--accent)]/40 text-center shadow-[var(--shadow-glow)]">
               <CardContent className="space-y-5 px-6 py-12 sm:px-12">
                 <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
                   {t('landing.ctaTitle')}

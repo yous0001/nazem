@@ -428,7 +428,7 @@
   "landing": {
     "navFeatures": "Features",
     "navHow": "How it works",
-    "navPricing": "Pricing",
+    "navFree": "Free",
     "getStarted": "Get started",
     "openApp": "Open app",
     "heroBadge": "Bilingual PWA · English & Arabic",
@@ -437,7 +437,7 @@
     "heroSubtitle": "Nazem brings your daily timeline, tasks, and focus together in one sleek workspace. Drag to schedule, color-code with icons, and stay organized offline on any device.",
     "startFree": "Start free",
     "seeHow": "See how it works",
-    "trustLine": "No credit card required · Installable PWA · Full RTL & LTR support",
+    "trustLine": "100% free forever · No fees or paywalls · Installable PWA",
     "previewHeader": "Saturday, December 26",
     "previewTask1": "Morning workout",
     "previewTask2": "Deep work sprint",
@@ -489,39 +489,20 @@
         "desc": "Check off tasks straight from the timeline spine and keep your day flowing without overwhelm."
       }
     },
-    "pricingTitle": "Simple, transparent pricing",
-    "pricingSubtitle": "Start free today. Upgrade only when you need more power.",
-    "popularBadge": "Popular",
-    "perMonth": "/ month",
-    "plan": {
-      "free": {
-        "name": "Free",
-        "desc": "Everything for personal daily planning.",
-        "f1": "Unlimited daily timeline & tasks",
-        "f2": "Custom icons, colors & sleep hours",
-        "f3": "Installable PWA (mobile & desktop)",
-        "f4": "English & Arabic (RTL/LTR)",
-        "cta": "Start free"
-      },
-      "pro": {
-        "name": "Pro",
-        "desc": "Coming soon for power planners.",
-        "f1": "Everything in Free",
-        "f2": "Advanced Focus Mode & Pomodoro stats",
-        "f3": "Recurring tasks & calendar sync",
-        "f4": "Weekly analytics & streak insights",
-        "cta": "Join early access"
-      },
-      "team": {
-        "name": "Team",
-        "desc": "For small teams aligning daily work.",
-        "f1": "Everything in Pro",
-        "f2": "Shared spaces & projects",
-        "f3": "Role-based access controls",
-        "f4": "Priority support",
-        "cta": "Get started"
-      }
+    "freeBadge": "100% Free Forever",
+    "freeTitle": "Completely free. Every feature included.",
+    "freeSubtitle": "No subscriptions, no paywalls, no hidden fees. Nazem is free to use on every device.",
+    "freeCardTagline": "All features unlocked for everyone, forever.",
+    "freeLabel": "Free",
+    "freeFeatures": {
+      "f1": "Unlimited daily timeline & time blocks",
+      "f2": "Tasks, categories, checklists & Markdown notes",
+      "f3": "Focus Mode with Ring & Flip Clock timers",
+      "f4": "Analytics, export & routine templates",
+      "f5": "Custom color themes, icons & waking hours",
+      "f6": "Installable PWA, push reminders & EN/AR RTL"
     },
+    "freeNote": "No credit card, no trial, no paid tiers.",
     "ctaTitle": "Ready to reclaim your day?",
     "ctaSubtitle": "Join Nazem and experience calm, visual time blocking built for modern bilingual workflows.",
     "tryTimeline": "Preview timeline"

@@ -21,7 +21,7 @@ function readInitialAccent(): AccentThemeId {
       typeof window !== 'undefined' ? window.localStorage.getItem(ACCENT_STORAGE_KEY) : null;
     return getAccentThemeOption(raw ?? undefined).id;
   } catch {
-    return 'violet';
+    return 'ocean';
   }
 }
 

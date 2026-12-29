@@ -13,22 +13,22 @@
   /* Borders & Rings */
   --border: rgb(15 23 42 / 0.08);
   --border-strong: rgb(15 23 42 / 0.16);
-  --ring: #6366f1;
+  --ring: #0284c7;
 
   /* Text */
   --text: #0f172a;
   --text-secondary: #334155;
   --muted: #64748b;
 
-  /* Creative Brand Gradient Accent (Indigo -> Violet) */
-  --accent: #4f46e5;
-  --accent-2: #7c3aed;
-  --accent-hover: #4338ca;
-  --accent-soft: rgb(79 70 229 / 0.1);
+  /* Creative Brand Gradient Accent (Ocean -> Cyan) */
+  --accent: #0284c7;
+  --accent-2: #06b6d4;
+  --accent-hover: #0369a1;
+  --accent-soft: rgb(2 132 199 / 0.12);
   --accent-fg: #ffffff;
-  --accent-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-  --glow-a: rgb(99 102 241 / 0.14);
-  --glow-b: rgb(168 85 247 / 0.1);
+  --accent-gradient: linear-gradient(135deg, #0284c7 0%, #06b6d4 100%);
+  --glow-a: rgb(2 132 199 / 0.16);
+  --glow-b: rgb(6 182 212 / 0.12);
 
   /* Semantic Status */
   --success: #059669;
@@ -43,7 +43,7 @@
   /* Elevation & Depth */
   --shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.04), inset 0 1px 0 0 rgb(255 255 255 / 0.7);
   --shadow-md: 0 10px 30px -10px rgb(15 23 42 / 0.12), 0 2px 6px -1px rgb(15 23 42 / 0.05);
-  --shadow-glow: 0 8px 24px -6px rgb(79 70 229 / 0.35);
+  --shadow-glow: 0 8px 24px -6px rgb(2 132 199 / 0.35);
 }
 
 :root.dark {
@@ -59,22 +59,22 @@
   /* Borders & Rings */
   --border: rgb(255 255 255 / 0.07);
   --border-strong: rgb(255 255 255 / 0.15);
-  --ring: #818cf8;
+  --ring: #06b6d4;
 
   /* Text */
   --text: #f8fafc;
   --text-secondary: #cbd5e1;
   --muted: #8b95a8;
 
-  /* Brand Gradient Accent */
-  --accent: #6366f1;
-  --accent-2: #a855f7;
-  --accent-hover: #818cf8;
-  --accent-soft: rgb(99 102 241 / 0.16);
+  /* Brand Gradient Accent (Ocean -> Cyan) */
+  --accent: #0284c7;
+  --accent-2: #06b6d4;
+  --accent-hover: #0369a1;
+  --accent-soft: rgb(2 132 199 / 0.16);
   --accent-fg: #ffffff;
-  --accent-gradient: linear-gradient(135deg, #6366f1 0%, #9333ea 100%);
-  --glow-a: rgb(99 102 241 / 0.22);
-  --glow-b: rgb(168 85 247 / 0.14);
+  --accent-gradient: linear-gradient(135deg, #0284c7 0%, #06b6d4 100%);
+  --glow-a: rgb(2 132 199 / 0.24);
+  --glow-b: rgb(6 182 212 / 0.16);
 
   /* Semantic Status */
   --success: #34d399;
@@ -89,7 +89,7 @@
   /* Elevation & Depth */
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.35), inset 0 1px 0 0 rgb(255 255 255 / 0.04);
   --shadow-md: 0 16px 40px -12px rgb(0 0 0 / 0.65), inset 0 1px 0 0 rgb(255 255 255 / 0.05);
-  --shadow-glow: 0 10px 28px -6px rgb(99 102 241 / 0.45);
+  --shadow-glow: 0 10px 28px -6px rgb(2 132 199 / 0.45);
 }
 
 /* Dynamic Brand Accent Themes (Structured-style full UI theming) */
